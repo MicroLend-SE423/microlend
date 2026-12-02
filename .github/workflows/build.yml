@@ -48,6 +48,9 @@ jobs:
       - name: Coverage report
         run: ./gradlew jacocoTestReport --no-daemon
 
+      - name: Coverage gate (branch coverage >= 60%)
+        run: ./gradlew coverageGate --no-daemon
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
