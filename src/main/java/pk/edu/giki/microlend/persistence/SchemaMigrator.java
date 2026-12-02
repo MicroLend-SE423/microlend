@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -167,6 +168,13 @@ public final class SchemaMigrator {
         "CREATE UNIQUE INDEX ledger_entry_reversed_once ON ledger_entry (reverses_entry_id)"
     );
 
+    /** The version that adds the reverse-once index {@code ledger_entry_reversed_once}. */
+    private static final int REVERSED_ONCE_VERSION = 2;
+
+    private static final String REVERSED_MORE_THAN_ONCE = "SELECT reverses_entry_id, COUNT(*)"
+        + " FROM ledger_entry WHERE reverses_entry_id IS NOT NULL"
+        + " GROUP BY reverses_entry_id HAVING COUNT(*) > 1 ORDER BY reverses_entry_id";
+
     /** Every version in order; version {@code n} is at index {@code n - 1}. */
     private static final List<List<String>> VERSIONS = List.of(VERSION_1, VERSION_2, VERSION_3);
 
@@ -183,10 +191,36 @@ public final class SchemaMigrator {
             if (version >= CURRENT_VERSION) {
                 return;
             }
+            if (version > 0 && version < REVERSED_ONCE_VERSION) {
+                requireEachEntryReversedAtMostOnce(connection);
+            }
             apply(connection, version);
         } catch (SQLException e) {
             throw new PersistenceException("could not migrate the schema to version "
                 + CURRENT_VERSION, e);
+        }
+    }
+
+    /**
+     * Before version 2 adds the reverse-once index (BR-24), names every entry an old database
+     * already reverses more than once, instead of failing on the index (DEF-023). Nothing is
+     * changed: removing a reversal is a decision about money, so it is left to a person.
+     */
+    private static void requireEachEntryReversedAtMostOnce(final Connection connection)
+        throws SQLException {
+        final List<String> problems = new ArrayList<>();
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(REVERSED_MORE_THAN_ONCE)) {
+            while (rows.next()) {
+                problems.add("ledger entry " + rows.getLong(1) + " is reversed "
+                    + rows.getLong(2) + " times");
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new PersistenceException("cannot upgrade to schema version "
+                + REVERSED_ONCE_VERSION + ": " + String.join("; ", problems)
+                + ". BR-24 allows one reversal per entry; remove the extra REVERSAL rows,"
+                + " then start the application again");
         }
     }
 
