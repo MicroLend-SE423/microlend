@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history for the TDD trail check
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -45,6 +47,22 @@ jobs:
       - name: Static analysis (Checkstyle — constraint C-01 gate)
         run: ./gradlew checkstyleMain checkstyleTest --no-daemon
 
+      - name: PMD report (CAPA-002; report only, triaged in qa/static-analysis-report.md)
+        run: ./gradlew --init-script config/pmd-init.gradle pmdMain --no-daemon
+
+      - name: TDD trail check (CAPA-008; warns on a green commit that changes src/test)
+        if: github.event_name == 'pull_request'
+        run: |
+          for c in $(git rev-list --no-merges "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"); do
+            subject=$(git log -1 --format=%s "$c")
+            case "$subject" in
+              feat\(green\)*|fix\(green\)*)
+                if git diff-tree --no-commit-id --name-only -r "$c" | grep -q '^src/test/'; then
+                  echo "::warning::green commit ${c:0:7} changes files under src/test (CAPA-008): $subject"
+                fi ;;
+            esac
+          done
+
       - name: Coverage report
         run: ./gradlew jacocoTestReport --no-daemon
 
@@ -60,5 +78,6 @@ jobs:
             build/reports/tests/test/
             build/reports/jacoco/test/html/
             build/reports/checkstyle/
+            build/reports/pmd/
           retention-days: 90
           if-no-files-found: ignore
