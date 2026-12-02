@@ -114,7 +114,8 @@ public final class CompositionRoot {
         final ScheduleRepository schedules = new SqliteScheduleRepository(database);
         final ProductCatalogue catalogue = new SqliteProductCatalogue(database);
         return new CompositionRoot(database, Clock.systemUTC(),
-            new ScheduleInstalmentsDueSource(schedules),
+            new PenaltyOwingInstalmentsDueSource(new ScheduleInstalmentsDueSource(schedules),
+                new SqliteLedgerRepository(database)),
             new ProductEarlySettlementRebate(catalogue, schedules), operator);
     }
 
