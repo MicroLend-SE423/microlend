@@ -4,7 +4,10 @@ Submission: **Sunday 6 Dec 2026, 23:59 PKT**, both courses on Teams (two PDFs an
 The demo and individual Q&A come after submission. M3 is 50% of the project grade in each course.
 
 Each member builds their own modules, so the individual 20% rests on their own commits.
-Document lead: Muhammad Ibrahim (decision D-05).
+Document lead: Muhammad Ibrahim (decision D-05). The SE431 leads return to the rotation fixed in
+the M1 SE423 document, section 2, which M2 set aside under D-05: Tughral Hussain leads the SQAP and
+the risk register, Muhammad Ibrahim the test execution report and the RTM, Hassan Khalid the GQM
+programme and the final audit. Ibrahim drafts the documents; each lead reviews and defends theirs.
 
 ## Dates
 
@@ -54,7 +57,7 @@ records that in the PR.
 | Request-body size cap and an upper bound on the amount | DEF-014, CAPA-007 | `TellerWebServerTest` oversized-body and too-large-amount cases |
 | Refactor the guard-clause runs in `LoanAccount.restore` and `LedgerEntry.requireValid` | SA-05, DEF-004 | PMD complexity before and after in the PR |
 | Change-log row for the BR-19 clarification | DEF-016 | Row in `docs/business-rules.md` |
-| SE431 M3 lead: final risk register and audit/CAPA closure (review and defend) | rotation | Reviewed the sections before Sunday |
+| SE431 M3 lead: final IEEE 730 SQAP and final risk register (review and defend) | M1 rotation | Reviewed the sections before Sunday |
 
 ### Hassan Khalid: `products`, `reporting`
 
@@ -70,7 +73,7 @@ records that in the PR.
 | Refactor the `LoanProduct` constructor and `validate` guard runs | SA-31, SA-32, DEF-030 | PMD complexity before and after in the PR |
 | Golden schedules towards 30 (QR-02) | QR-02 | Count in `GoldenScheduleTest` |
 | Close PR #6 (replaced by PR #11) | DEF-007 | PR closed with a comment |
-| SE431 M3 lead: final test execution report and final RTM (review and defend) | rotation | Reviewed the sections before Sunday |
+| SE431 M3 lead: GQM programme, final audit and CAPA closure (review and defend) | M1 rotation | Reviewed the sections before Sunday |
 
 ### Muhammad Ibrahim: `origination`, `delinquency`, `ledger.importing`, integration, documents
 
@@ -85,7 +88,7 @@ records that in the PR.
 | Version-2 migration reports an existing double reversal clearly | DEF-023, CAPA-005 | `SchemaMigratorTest` case |
 | `coverageGate` in CI | DEF-008, SCM-03 | CI log shows the gate |
 | M3 documents (SE423 final system, SE431 final SQAP with test execution, GQM, risk, audit), AI log, PDFs, `m3-baseline` | all | Submitted Sunday |
-| SE431 M3 lead: final SQAP and GQM | rotation | |
+| SE431 M3 lead: final test execution and coverage report, final RTM | M1 rotation | |
 
 ## Every member, before Sunday
 
