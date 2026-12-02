@@ -50,7 +50,7 @@ records that in the PR.
 
 | Item | Closes | Done when |
 |---|---|---|
-| C-1 split of `TellerWebServer` | SA-18, DEF-017 (web part), DEF-004 (web part) | Before/after PMD on `web`; `TellerWebServerTest` unchanged and passing |
+| C-1 split of `TellerWebServer` | SA-18, DEF-017 (web part), DEF-004 (web part), DEF-005 (route and method literals) | Before/after PMD on `web`; `TellerWebServerTest` unchanged and passing |
 | C-2 `LoanAccount.writeOff` and the `WRITE_OFF` pair | T-03 | Red/green tests in `LoanAccountTest` |
 | Read, allocate and save in one `BEGIN IMMEDIATE` transaction; a two-process (or two-connection) test | DEF-011, DEF-022, CAPA-004 | The concurrent test fails without the fix and passes with it |
 | `INTEREST_REBATE` line when a payoff closes the loan | DEF-013, T-04, CAPA-006 | `CoreRepaymentPosterTest` payoff case with a non-zero rebate |
@@ -68,7 +68,7 @@ records that in the PR.
 | First rebate period starts at disbursement | DEF-026 | Test with a grace period |
 | Flat-rate rounding at very low rates | DEF-027 | Test: 1 bp on 1,000.00 over 36 months charges 0.30 |
 | Statement balance from customer-facing lines only, tested with postings written through `CoreRepaymentPoster` | DEF-028, CAPA-011 | `StatementRendererTest` with balanced postings |
-| Statement page, and a portfolio report page (PAR30, provision coverage, collection efficiency) using C-1; CSV export if time allows | FR-28, FR-29, H-10 (FR-32 optional) | A page per report; a test per page |
+| Statement page, and a portfolio report page (PAR30, provision coverage, collection efficiency) as at a chosen business date, using C-1; CSV export if time allows | FR-28, FR-29, FR-30 (BR-39), H-10 (FR-32 optional) | A page per report; a test per page |
 | Check `ResultSet.next()` in `SqliteScheduleRepository.countFor` | DEF-029 | Test for the empty result |
 | Refactor the `LoanProduct` constructor and `validate` guard runs | SA-31, SA-32, DEF-030 | PMD complexity before and after in the PR |
 | Golden schedules towards 30 (QR-02) | QR-02 | Count in `GoldenScheduleTest` |
@@ -86,9 +86,15 @@ records that in the PR.
 | End-to-end test: application, schedule, teller posting, end of day, statement | CAPA-010 | Runs in CI |
 | Named constants in `CompositionRoot.importStatement`, `HblStatementAdapter.isCredit`, `LoanApplication` | SA-16, DEF-017 | PMD before and after |
 | Version-2 migration reports an existing double reversal clearly | DEF-023, CAPA-005 | `SchemaMigratorTest` case |
+| `EndOfDayPerformanceTest`: 10,000 loans on 4 threads, median of 5 runs | QR-01 (I-11) | Median within 20 s and no run over 25 s, or the measured shortfall reported |
+| The 50-run job for the concurrent teller and end-of-day test | QR-06 | 50 runs with no lost update or double accrual; result in the test execution report |
+| Imports record one audit line per file | FR-31 (import half), TC-LED-09 | `StatementImportJob` test |
 | `coverageGate` in CI | DEF-008, SCM-03 | CI log shows the gate |
 | M3 documents (SE423 final system, SE431 final SQAP with test execution, GQM, risk, audit), AI log, PDFs, `m3-baseline` | all | Submitted Sunday |
 | SE431 M3 lead: final test execution and coverage report, final RTM | M1 rotation | |
+
+The Fagan inspection INS-01 has not been held, as no inspector from another team was assigned (risk R3).
+It is reported as an open finding in the final audit, not carried out after the fact.
 
 ## Every member, before Sunday
 
