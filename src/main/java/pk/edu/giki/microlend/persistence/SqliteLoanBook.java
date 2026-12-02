@@ -3,7 +3,6 @@ package pk.edu.giki.microlend.persistence;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -48,11 +47,8 @@ public final class SqliteLoanBook implements LoanBook {
     @Override
     public void open(final OpenedLoan loan) {
         Objects.requireNonNull(loan, "loan is required");
-        try (Connection connection = database.connect();
-             Statement transaction = connection.createStatement()) {
-            transaction.execute("BEGIN IMMEDIATE");
-            boolean committed = false;
-            try {
+        try {
+            ImmediateTransaction.run(database, connection -> {
                 insertCustomer(connection, loan.borrower());
                 insertLoan(connection, loan);
                 SqliteScheduleRepository.insertAll(connection, loan.id(), loan.schedule());
@@ -61,13 +57,8 @@ public final class SqliteLoanBook implements LoanBook {
                     EntryType.PRINCIPAL_DISBURSEMENT, loan.principal(), postedAt));
                 SqliteLedgerRepository.append(connection, LedgerEntry.credit(loan.id(),
                     EntryType.DISBURSEMENT_PAYOUT, loan.principal(), postedAt));
-                transaction.execute("COMMIT");
-                committed = true;
-            } finally {
-                if (!committed) {
-                    transaction.execute("ROLLBACK");
-                }
-            }
+                return loan.id();
+            });
         } catch (SQLException e) {
             throw new PersistenceException("could not open loan " + loan.id(), e);
         }

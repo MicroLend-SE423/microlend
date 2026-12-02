@@ -81,11 +81,8 @@ public final class SqliteDailyResultStore implements DailyResultStore {
                           final int daysPastDue, final Classification classification,
                           final List<LedgerEntry> accruals) {
         Objects.requireNonNull(accruals, "accrual lines are required");
-        try (Connection connection = database.connect();
-             Statement transaction = connection.createStatement()) {
-            transaction.execute("BEGIN IMMEDIATE");
-            boolean committed = false;
-            try {
+        try {
+            return ImmediateTransaction.run(database, connection -> {
                 if (exists(connection, loanId, businessDate)) {
                     return false;
                 }
@@ -93,14 +90,8 @@ public final class SqliteDailyResultStore implements DailyResultStore {
                 for (final LedgerEntry line : accruals) {
                     SqliteLedgerRepository.append(connection, line);
                 }
-                transaction.execute("COMMIT");
-                committed = true;
                 return true;
-            } finally {
-                if (!committed) {
-                    transaction.execute("ROLLBACK");
-                }
-            }
+            });
         } catch (SQLException e) {
             throw new PersistenceException("could not record end of day " + businessDate
                 + " for " + loanId, e);
