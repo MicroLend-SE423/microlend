@@ -361,7 +361,7 @@ Baseline: one loan, recorded, no classification change, no write-off.
 
 ## 8. Coverage baseline and gaps (M2)
 
-`./gradlew clean build jacocoTestReport` on the 22 Nov build (`develop` at `e7ecce6`, with `products` and `reporting`): 492 tests in 69 test classes, 0 failures, 0 skipped. Report-level counters of `jacocoTestReport.xml`:
+`./gradlew clean build jacocoTestReport` on the 22 Nov build (`develop` at `e7ecce6`, with `products` and `reporting`): 492 tests in 69 JUnit result files (one per test class, `@Nested` classes reported separately), 0 failures, 0 skipped. Report-level counters of `jacocoTestReport.xml`:
 
 | Counter | Covered / total | % |
 |---|---|---|

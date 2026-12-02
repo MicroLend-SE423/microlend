@@ -2,7 +2,7 @@
 
 **Milestone:** M2 (SE431) - Black-box test design
 **Document lead:** Muhammad Ibrahim (M2 Team Lead)
-**Version:** 0.4, 2026-11-22, refreshed against the integrated build (492 tests); 0.3 (2026-11-21) used `4067d2f`, 0.2 (2026-11-16) used `701c161`
+**Version:** 0.5, 2026-12-03, traceability corrections found by the M3 execution report (LoanId, FR-32, adapter test names); 0.4 (2026-11-22) refreshed against the integrated build (492 tests); 0.3 (2026-11-21) used `4067d2f`, 0.2 (2026-11-16) used `701c161`
 **Sources:** `docs/business-rules.md` v1.1 (BR-01 to BR-43), `qa/rtm.md` (FR, QR and TC IDs),
 `docs/M1-SE431-Quality-Requirements-RTM-SQAP.md`, and the tests under `src/test/java`.
 
@@ -17,8 +17,9 @@ PKR 0.01 for money and 0.01 percentage points for percentages.
 ### Conventions
 
 - **Test case IDs** keep the RTM prefix (`TC-LED-02.3` is the third case of `TC-LED-02`), so
-  each case traces to its FR or QR and BR. Money and LoanId cases use `TC-CMN-xx`, tracing to
-  BR-40, BR-43 and C-01.
+  each case traces to its FR or QR and BR. Money cases (`TC-CMN-01`, `TC-CMN-02`) trace to
+  BR-40, BR-43 and C-01. LoanId cases (`TC-CMN-03`) trace to no FR or BR: `LoanId` is a
+  shared-kernel type of the M1 design.
 - **Money** has scale 2, HALF_EVEN, as `Money` holds it; no case uses `double` or `float` (C-01).
 - **Status** is *automated* (JUnit class and method) or *designed* (not yet automated);
   designed cases in other members' modules are their owners' test basis.
@@ -455,10 +456,10 @@ No business rule fixes the statement formats (rule silent), so EP only.
 |---|---|---|---|---|
 | TC-LED-08.1, .2 | one valid file per bank | one `RepaymentCommand` per row | EC-75, EC-76 | automated `HblStatementAdapterTest#mapsCreditRows` (TC-LED-08.1: CR rows only, paisa to rupees, `ddMMyyyy`), `McbStatementAdapterTest#mapsCreditRows` (TC-LED-08.2: positive rows only, `dd/MM/yyyy`); posted by `StatementImportJobTest#postsEveryCommand` and, on SQLite through the production chain, `StatementImportWiringTest#importsThroughTheProductionChain` |
 | TC-LED-08.3 | unknown format | typed rejection, nothing posted | EC-77 | automated `HblStatementAdapterTest#otherBanksFormat`, `McbStatementAdapterTest#otherBanksFormat` (each refuses the other bank's file), `StatementImportWiringTest#unknownBank` (no adapter for the bank), `HblStatementAdapterTest#missingColumn` |
-| TC-LED-08.4 | malformed row | row rejected with its line number | EC-78 | automated `HblStatementAdapterTest#malformedRow` (9 rows: bad or zero or negative amount, bad date, wrong date format, unknown direction, blank reference, blank loan, missing values), `McbStatementAdapterTest#malformedRow` (6 rows), `HblStatementAdapterTest#brokenQuoting`; the physical line is named even after blank lines (`#physicalLineNumbers` in both adapter tests, DEF-019); nothing from the file is posted in `StatementImportJobTest#malformedFilePostsNothing` |
+| TC-LED-08.4 | malformed row | row rejected with its line number | EC-78 | automated `HblStatementAdapterTest#malformedRow` (9 rows: bad or zero or negative amount, bad date, wrong date format, unknown direction, blank reference, blank loan, missing values), `McbStatementAdapterTest#malformedRow` (6 rows), `HblStatementAdapterTest#brokenQuoting`; the physical line is named even after blank lines (`HblStatementAdapterTest#physicalLineNumbers`, `McbStatementAdapterTest#physicalLineNumbers`, DEF-019); nothing from the file is posted in `StatementImportJobTest#malformedFilePostsNothing` |
 
-Also EC-75/EC-76: a leading UTF-8 byte-order mark is accepted (`#byteOrderMark` in both adapter
-tests, DEF-020).
+Also EC-75/EC-76: a leading UTF-8 byte-order mark is accepted (`HblStatementAdapterTest#byteOrderMark`,
+`McbStatementAdapterTest#byteOrderMark`, DEF-020).
 
 ### 4.9 FR-31 - audit line (no BR) - TC-LED-09
 
@@ -684,7 +685,7 @@ Both ends inclusive is assumed until confirmed (rule silent).
 | TC-REP-02.3 | collected 9,000.00; due 10,000.00 | efficiency 90.00% | designed |
 | TC-REP-02.4 | denominator 0.00 for any ratio | rule silent; must be decided | not designed |
 
-### 7.3 FR-30 and FR-32 - as-at reports and CSV export (BR-39) - TC-REP-03, TC-REP-04
+### 7.3 FR-30 and FR-32 - as-at reports (BR-39) and CSV export (no BR) - TC-REP-03, TC-REP-04
 
 | TC | Input | Expected | Status |
 |---|---|---|---|
@@ -750,7 +751,7 @@ decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161
 | FR-27 | BR-34 | 3 | 0 | 3 | 3 | 0 |
 | FR-28 | BR-35 | 3 | 2 | 3 | 3 | 0 |
 | FR-29 | BR-36 to BR-38 | 3 | 2 | 4 | 0 | 4 (1 blocked on a rule decision) |
-| FR-30, FR-32 | BR-39 | 2 | 0 | 2 | 0 | 2 |
+| FR-30, FR-32 | BR-39 (FR-30 only) | 2 | 0 | 2 | 0 | 2 |
 | **Total** | | **127** | **88** | **186** | **174** | **12** |
 
 By module: ledger (4.1 to 4.9) 58 of 62 automated, the other 4 being TC-LED-03.2, .4, .5
