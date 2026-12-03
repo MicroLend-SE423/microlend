@@ -68,7 +68,7 @@ class SchemaVersion3Test {
     void newDatabaseIsAtVersion3() throws SQLException {
         final SqliteDatabase database = new SqliteDatabase("jdbc:sqlite:" + dir.resolve("new.db"));
         try (Connection connection = database.connect()) {
-            assertEquals(3, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             exec(connection, SEED_LOAN);
             exec(connection, "UPDATE loan SET annual_rate_bp = 1950 WHERE id = 'LN-1'");
             assertEquals(1950, queryLong(connection, "SELECT annual_rate_bp FROM loan"));
@@ -107,7 +107,7 @@ class SchemaVersion3Test {
         }
 
         try (Connection connection = new SqliteDatabase(url).connect()) {
-            assertEquals(3, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             assertEquals(2, queryLong(connection, "SELECT COUNT(*) FROM ledger_entry"));
             assertEquals(1, queryLong(connection,
                 "SELECT reverses_entry_id FROM ledger_entry WHERE id = 2"));

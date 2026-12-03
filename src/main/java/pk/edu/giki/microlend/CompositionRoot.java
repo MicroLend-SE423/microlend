@@ -24,11 +24,9 @@ import pk.edu.giki.microlend.ledger.RepaymentAllocator;
 import pk.edu.giki.microlend.ledger.RepaymentPoster;
 import pk.edu.giki.microlend.ledger.SettlementPolicy;
 import pk.edu.giki.microlend.ledger.TimingPoster;
-import pk.edu.giki.microlend.ledger.importing.HblStatementAdapter;
 import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.ledger.importing.InvalidStatementException;
-import pk.edu.giki.microlend.ledger.importing.McbStatementAdapter;
-import pk.edu.giki.microlend.ledger.importing.RepaymentSource;
+import pk.edu.giki.microlend.ledger.importing.StatementAdapters;
 import pk.edu.giki.microlend.ledger.importing.StatementImportJob;
 import pk.edu.giki.microlend.origination.LoanOriginationService;
 import pk.edu.giki.microlend.persistence.SqliteBorrowerHistory;
@@ -128,7 +126,8 @@ public final class CompositionRoot {
         final ScheduleRepository schedules = new SqliteScheduleRepository(database);
         final ProductCatalogue catalogue = new SqliteProductCatalogue(database);
         return new CompositionRoot(database, Clock.systemUTC(),
-            new ScheduleInstalmentsDueSource(schedules),
+            new PenaltyOwingInstalmentsDueSource(new ScheduleInstalmentsDueSource(schedules),
+                new SqliteLedgerRepository(database)),
             new ProductEarlySettlementRebate(catalogue, schedules), operator);
     }
 
@@ -146,16 +145,8 @@ public final class CompositionRoot {
      */
     public ImportReport importStatement(final String bank, final Reader statement,
                                         final String sourceName) throws IOException {
-        final RepaymentSource source;
-        if ("HBL".equals(bank)) {
-            source = new HblStatementAdapter(statement, sourceName);
-        } else if ("MCB".equals(bank)) {
-            source = new McbStatementAdapter(statement, sourceName);
-        } else {
-            throw new InvalidStatementException(sourceName, 1,
-                "no statement adapter for bank '" + bank + "'; expected HBL or MCB");
-        }
-        return new StatementImportJob(source, importPoster).run();
+        return new StatementImportJob(StatementAdapters.open(bank, statement, sourceName),
+            importPoster).run();
     }
 
     /**
