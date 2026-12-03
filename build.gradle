@@ -9,10 +9,11 @@ plugins {
     id 'application'
     id 'jacoco'
     id 'checkstyle'
+    id 'info.solidsoft.pitest' version '1.15.0'
 }
 
 group = 'pk.edu.giki.microlend'
-version = '0.1.0-M1'
+version = '0.3.0-M3'
 
 java {
     toolchain {
@@ -53,9 +54,8 @@ tasks.named('test') {
 }
 
 // ---------------------------------------------------------------------------
-// Coverage. The project must reach 60% of core business logic by M3; the gate
-// below starts low so the build stays green while the domain is still small,
-// and is raised at each milestone.
+// Coverage. The project must cover at least 60% of core business logic (M3); the
+// gate below fails the build under 60% branch coverage and runs in CI.
 // ---------------------------------------------------------------------------
 jacoco {
     toolVersion = '0.8.12'
@@ -69,16 +69,42 @@ tasks.named('jacocoTestReport') {
     }
 }
 
-tasks.register('coverageGate', JacocoCoverageVerification) {
-    dependsOn jacocoTestReport
+// The gate uses the plugin's own verification task, which is wired to the test task's
+// execution data. (A separately registered JacocoCoverageVerification task had no execution
+// data and was always SKIPPED, so the gate never ran: DEF-031.)
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn test
     violationRules {
         rule {
             limit {
                 counter = 'BRANCH'
-                minimum = 0.60   // raised as the money path is implemented
+                minimum = 0.60   // M3 requirement: 60% of core business logic
             }
         }
     }
+}
+
+tasks.register('coverageGate') {
+    group = 'verification'
+    description = 'Fails the build if branch coverage is below 60% (DEF-008, DEF-031).'
+    dependsOn tasks.named('jacocoTestCoverageVerification')
+}
+
+// ---------------------------------------------------------------------------
+// Mutation testing (test effectiveness, M3). Run on demand, not in `build`:
+//   ./gradlew pitest     -> build/reports/pitest/index.html and mutations.xml
+// The slow concurrency, fault-injection and performance tests and the architecture
+// rules are left out, because PIT runs the covering tests once per mutant.
+// ---------------------------------------------------------------------------
+pitest {
+    junit5PluginVersion = '1.2.1'
+    targetClasses = ['pk.edu.giki.microlend.*']
+    excludedTestClasses = ['pk.edu.giki.microlend.ConcurrentTellerAndEndOfDayTest',
+                           'pk.edu.giki.microlend.EndOfDayFaultInjectionTest',
+                           'pk.edu.giki.microlend.ArchitectureTest']
+    threads = 4
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
 }
 
 // ---------------------------------------------------------------------------

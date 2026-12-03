@@ -19,6 +19,7 @@ public record LoanApplication(Applicant applicant, Money requestedAmount, int te
                               LocalDate disbursementDate, ProductBand product) {
 
     private static final BigDecimal PER_CENT = new BigDecimal("100");
+    private static final int MINIMUM_TENURE_MONTHS = 1;
 
     /**
      * Validates the application.
@@ -35,7 +36,7 @@ public record LoanApplication(Applicant applicant, Money requestedAmount, int te
         if (requestedAmount.isZero()) {
             throw new InvalidLoanApplicationException("requested amount must be greater than zero");
         }
-        if (tenureMonths < 1) {
+        if (tenureMonths < MINIMUM_TENURE_MONTHS) {
             throw new InvalidLoanApplicationException("tenure must be at least one month: " + tenureMonths);
         }
         if (!applicant.dateOfBirth().isBefore(disbursementDate)) {

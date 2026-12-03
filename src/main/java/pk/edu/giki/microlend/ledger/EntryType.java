@@ -12,6 +12,12 @@ public enum EntryType {
     /** Principal paid out to the borrower at disbursement. */
     PRINCIPAL_DISBURSEMENT,
 
+    /**
+     * Cash paid out at disbursement: the credit leg that balances
+     * {@link #PRINCIPAL_DISBURSEMENT} (BR-23, contract C-4, schema version 3).
+     */
+    DISBURSEMENT_PAYOUT,
+
     /** Penalty charged by the end-of-day engine (BR-27): the debit leg of an accrual. */
     PENALTY_ACCRUAL,
 
@@ -42,11 +48,23 @@ public enum EntryType {
     /** Overpayment held against future instalments (BR-21). */
     ADVANCE_CREDIT,
 
-    /** Interest rebated on early settlement (BR-22). */
+    /** Interest rebated on early settlement (BR-22): the debit leg, interest given up. */
     INTEREST_REBATE,
 
-    /** Outstanding principal moved to the write-off account (BR-32). */
+    /**
+     * The rebate owed back to the borrower: the credit leg that balances
+     * {@link #INTEREST_REBATE} (BR-22, BR-23, DEF-013, schema version 5).
+     */
+    REBATE_REFUND_DUE,
+
+    /** Outstanding principal moved to the write-off account (BR-32): the debit leg. */
     WRITE_OFF,
+
+    /**
+     * Principal no longer owed by the borrower once written off: the credit leg that
+     * balances {@link #WRITE_OFF} (BR-23, BR-32, contract C-2, schema version 4).
+     */
+    PRINCIPAL_WRITTEN_OFF,
 
     /** Compensating entry that reverses an earlier entry (BR-24). */
     REVERSAL

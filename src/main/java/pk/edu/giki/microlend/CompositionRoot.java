@@ -5,9 +5,12 @@ import java.io.Reader;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
+import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.LockRegistry;
 import pk.edu.giki.microlend.delinquency.EndOfDayEngine;
 import pk.edu.giki.microlend.ledger.AuditLoggingPoster;
@@ -21,15 +24,16 @@ import pk.edu.giki.microlend.ledger.RepaymentAllocator;
 import pk.edu.giki.microlend.ledger.RepaymentPoster;
 import pk.edu.giki.microlend.ledger.SettlementPolicy;
 import pk.edu.giki.microlend.ledger.TimingPoster;
-import pk.edu.giki.microlend.ledger.importing.HblStatementAdapter;
 import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.ledger.importing.InvalidStatementException;
-import pk.edu.giki.microlend.ledger.importing.McbStatementAdapter;
-import pk.edu.giki.microlend.ledger.importing.RepaymentSource;
+import pk.edu.giki.microlend.ledger.importing.StatementAdapters;
 import pk.edu.giki.microlend.ledger.importing.StatementImportJob;
+import pk.edu.giki.microlend.origination.LoanOriginationService;
+import pk.edu.giki.microlend.persistence.SqliteBorrowerHistory;
 import pk.edu.giki.microlend.persistence.SqliteDailyResultStore;
 import pk.edu.giki.microlend.persistence.SqliteDatabase;
 import pk.edu.giki.microlend.persistence.SqliteLedgerRepository;
+import pk.edu.giki.microlend.persistence.SqliteLoanBook;
 import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
 import pk.edu.giki.microlend.persistence.SqlitePaymentReferences;
 import pk.edu.giki.microlend.persistence.SqliteProductCatalogue;
@@ -60,11 +64,15 @@ import pk.edu.giki.microlend.products.ScheduleRepository;
  */
 public final class CompositionRoot {
 
+    /** Characters of a random UUID used after {@code LN-} in a new loan's identifier. */
+    private static final int LOAN_ID_LENGTH = 8;
+
     private final List<AuditRecord> auditTrail = new CopyOnWriteArrayList<>();
     private final List<Duration> timings = new CopyOnWriteArrayList<>();
     private final RepaymentPoster importPoster;
     private final RepaymentPoster tellerPoster;
     private final EndOfDayEngine endOfDayEngine;
+    private final LoanOriginationService originationService;
 
     /**
      * Wires both chains and the end-of-day engine.
@@ -92,6 +100,10 @@ public final class CompositionRoot {
         this.tellerPoster = new AuditLoggingPoster(
             new TimingPoster(core, System::nanoTime, (c, elapsed, ok) -> timings.add(elapsed)),
             operator, auditTrail::add, clock);
+        this.originationService = new LoanOriginationService(new SqliteProductCatalogue(database),
+            new SqliteBorrowerHistory(database), new SqliteLoanBook(database, clock),
+            () -> LoanId.of("LN-" + UUID.randomUUID().toString().substring(0, LOAN_ID_LENGTH)
+                .toUpperCase(Locale.ROOT)));
     }
 
     /**
@@ -114,7 +126,8 @@ public final class CompositionRoot {
         final ScheduleRepository schedules = new SqliteScheduleRepository(database);
         final ProductCatalogue catalogue = new SqliteProductCatalogue(database);
         return new CompositionRoot(database, Clock.systemUTC(),
-            new ScheduleInstalmentsDueSource(schedules),
+            new PenaltyOwingInstalmentsDueSource(new ScheduleInstalmentsDueSource(schedules),
+                new SqliteLedgerRepository(database)),
             new ProductEarlySettlementRebate(catalogue, schedules), operator);
     }
 
@@ -132,16 +145,8 @@ public final class CompositionRoot {
      */
     public ImportReport importStatement(final String bank, final Reader statement,
                                         final String sourceName) throws IOException {
-        final RepaymentSource source;
-        if ("HBL".equals(bank)) {
-            source = new HblStatementAdapter(statement, sourceName);
-        } else if ("MCB".equals(bank)) {
-            source = new McbStatementAdapter(statement, sourceName);
-        } else {
-            throw new InvalidStatementException(sourceName, 1,
-                "no statement adapter for bank '" + bank + "'; expected HBL or MCB");
-        }
-        return new StatementImportJob(source, importPoster).run();
+        return new StatementImportJob(StatementAdapters.open(bank, statement, sourceName),
+            importPoster).run();
     }
 
     /**
@@ -151,6 +156,16 @@ public final class CompositionRoot {
      */
     public EndOfDayEngine endOfDayEngine() {
         return endOfDayEngine;
+    }
+
+    /**
+     * Returns the loan origination service (I-03), which opens approved loans with their
+     * schedule and disbursement on the same database.
+     *
+     * @return the service
+     */
+    public LoanOriginationService originationService() {
+        return originationService;
     }
 
     /**
