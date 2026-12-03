@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import pk.edu.giki.microlend.common.LoanDomainException;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
 import pk.edu.giki.microlend.ledger.InstalmentDue;
@@ -43,6 +44,8 @@ class StatementImportWiringTest {
     private static final Clock CLOCK =
         Clock.fixed(Instant.parse("2026-10-06T10:00:00Z"), ZoneOffset.UTC);
     private static final Path HBL = Path.of("src/test/resources/statements/hbl-statement.csv");
+    private static final String HEADER =
+        "Txn Date,Reference No,Loan Ref,Narration,Amount (Paisa),Dr/Cr\n";
     private static final List<InstalmentDue> OWING = List.of(new InstalmentDue(1,
         LocalDate.of(2026, 10, 1), Money.ZERO, Money.ZERO, Money.ZERO, money("40000.00")));
 
@@ -161,6 +164,36 @@ class StatementImportWiringTest {
             () -> root.importStatement("UBL", new StringReader(""), "ubl.csv"));
 
         assertEquals(List.of(new ImportAuditLine("UBL", "ubl.csv", CLOCK.instant(),
-            "refused: " + refused.getMessage())), root.importAudit());
+            "refused after posting 0: " + refused.getMessage())), root.importAudit());
+    }
+
+    @Test
+    @DisplayName("FR-31: a file refused part-way records how many rows it posted before the refusal")
+    void refusalPartWayRecordsWhatWasPosted() {
+        final String statement = HEADER
+            + "04102026,HBL-7781,LN-0001,IBFT from customer,254900,CR\n"
+            + "05102026,HBL-7782,LN-0002,Cash deposit at branch,100000,CR\n"
+            + "05102026,HBL-7790,LN-9999,Cash deposit at branch,100000,CR\n";
+
+        final LoanDomainException refused = assertThrows(LoanDomainException.class,
+            () -> root.importStatement("HBL", new StringReader(statement), "partial.csv"));
+
+        assertEquals(List.of(new ImportAuditLine("HBL", "partial.csv", CLOCK.instant(),
+            "refused after posting 2: " + refused.getMessage())), root.importAudit());
+    }
+
+    @Test
+    @DisplayName("FR-31 (TC-LED-09.3): a malformed 3-row file posts nothing and records exactly one line")
+    void malformedFileRecordsOneLine() {
+        final String statement = HEADER
+            + "04102026,HBL-7781,LN-0001,IBFT from customer,254900,CR\n"
+            + "05102026,HBL-7782,LN-0002,Cash deposit at branch,100000,CR\n"
+            + "05102026,HBL-7790,LN-0002,Cash deposit at branch,not-a-number,CR\n";
+
+        final InvalidStatementException refused = assertThrows(InvalidStatementException.class,
+            () -> root.importStatement("HBL", new StringReader(statement), "malformed.csv"));
+
+        assertEquals(List.of(new ImportAuditLine("HBL", "malformed.csv", CLOCK.instant(),
+            "refused after posting 0: " + refused.getMessage())), root.importAudit());
     }
 }
