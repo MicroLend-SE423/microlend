@@ -72,7 +72,7 @@ class SchemaVersion4Test {
     void writeOffPairIsStored() throws SQLException {
         final SqliteDatabase database = new SqliteDatabase("jdbc:sqlite:" + dir.resolve("new.db"));
         try (Connection connection = database.connect()) {
-            assertEquals(4, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             exec(connection, SEED_LOAN);
         }
         final LoanId loan = LoanId.of("LN-1");
@@ -111,7 +111,7 @@ class SchemaVersion4Test {
         }
 
         try (Connection connection = new SqliteDatabase(url).connect()) {
-            assertEquals(4, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             assertEquals(2, queryLong(connection, "SELECT COUNT(*) FROM ledger_entry"));
             exec(connection, insertEntry("WRITE_OFF", 5, 0));
             exec(connection, insertEntry("PRINCIPAL_WRITTEN_OFF", 0, 5));

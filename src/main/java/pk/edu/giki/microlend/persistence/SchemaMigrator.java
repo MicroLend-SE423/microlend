@@ -24,7 +24,7 @@ import java.util.List;
 public final class SchemaMigrator {
 
     /** The schema version this class produces. */
-    public static final int CURRENT_VERSION = 4;
+    public static final int CURRENT_VERSION = 5;
 
     /** Version 1 as first released; never edited, so old databases upgrade cleanly. */
     static final List<String> VERSION_1 = List.of(
@@ -199,6 +199,37 @@ public final class SchemaMigrator {
         "CREATE UNIQUE INDEX ledger_entry_reversed_once ON ledger_entry (reverses_entry_id)"
     );
 
+    /**
+     * Version 5 (DEF-013). {@code ledger_entry} is rebuilt, as before, to add
+     * {@code REBATE_REFUND_DUE}, the credit leg that balances {@code INTEREST_REBATE}
+     * when a payoff earns a BR-22 rebate.
+     */
+    static final List<String> VERSION_5 = List.of(
+        "CREATE TABLE ledger_entry_v5 ("
+            + " id INTEGER PRIMARY KEY,"
+            + " loan_id TEXT NOT NULL REFERENCES loan (id),"
+            + " entry_type TEXT NOT NULL CHECK (entry_type IN ('PRINCIPAL_DISBURSEMENT',"
+            + "   'DISBURSEMENT_PAYOUT', 'PENALTY_ACCRUAL', 'PENALTY_INCOME', 'PAYMENT_RECEIVED',"
+            + "   'PENALTY_REPAYMENT', 'FEE_REPAYMENT', 'INTEREST_REPAYMENT', 'PRINCIPAL_REPAYMENT',"
+            + "   'ADVANCE_CREDIT', 'INTEREST_REBATE', 'REBATE_REFUND_DUE', 'WRITE_OFF',"
+            + "   'PRINCIPAL_WRITTEN_OFF', 'REVERSAL')),"
+            + " debit INTEGER NOT NULL,"
+            + " credit INTEGER NOT NULL,"
+            + " posted_at TEXT NOT NULL,"
+            + " reverses_entry_id INTEGER REFERENCES ledger_entry_v5 (id),"
+            + " reason TEXT,"
+            + " CHECK (debit >= 0 AND credit >= 0),"
+            + " CHECK ((debit = 0) <> (credit = 0)),"
+            + " CHECK ((reverses_entry_id IS NULL) = (reason IS NULL)),"
+            + " CHECK (reverses_entry_id IS NULL OR entry_type = 'REVERSAL'))",
+        "INSERT INTO ledger_entry_v5 (id, loan_id, entry_type, debit, credit, posted_at,"
+            + " reverses_entry_id, reason) SELECT id, loan_id, entry_type, debit, credit,"
+            + " posted_at, reverses_entry_id, reason FROM ledger_entry ORDER BY id",
+        "DROP TABLE ledger_entry",
+        "ALTER TABLE ledger_entry_v5 RENAME TO ledger_entry",
+        "CREATE UNIQUE INDEX ledger_entry_reversed_once ON ledger_entry (reverses_entry_id)"
+    );
+
     /** The version that adds the reverse-once index {@code ledger_entry_reversed_once}. */
     private static final int REVERSED_ONCE_VERSION = 2;
 
@@ -208,7 +239,7 @@ public final class SchemaMigrator {
 
     /** Every version in order; version {@code n} is at index {@code n - 1}. */
     private static final List<List<String>> VERSIONS =
-        List.of(VERSION_1, VERSION_2, VERSION_3, VERSION_4);
+        List.of(VERSION_1, VERSION_2, VERSION_3, VERSION_4, VERSION_5);
 
     /**
      * Brings the database on this connection up to {@link #CURRENT_VERSION}.

@@ -114,6 +114,14 @@ class TellerWebServerTest {
             HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> postRaw(final String path, final String body)
+        throws IOException, InterruptedException {
+        return client.send(HttpRequest.newBuilder(URI.create(server.baseUrl() + path))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+            HttpResponse.BodyHandlers.ofString());
+    }
+
     private static Map<String, String> payment(final String loan, final String amount,
                                                final String date, final String who) {
         final Map<String, String> form = new LinkedHashMap<>();
@@ -166,6 +174,16 @@ class TellerWebServerTest {
         assertEquals(400, post("/repayments",
             payment("LN-1", "0.00", "2026-03-20", "teller.amina")).statusCode());
         assertTrue(posted.isEmpty());
+    }
+
+    @Test
+    @DisplayName("a malformed percent escape in the form body is a 400, not a dropped connection")
+    void malformedEscapeIs400() throws Exception {
+        assertEquals(400, postRaw("/repayments",
+            "loanId=LN-1&amount=10%ZZ&businessDate=2026-03-20&operator=t").statusCode());
+        assertEquals(400, postRaw("/end-of-day", "businessDate=%").statusCode());
+        assertTrue(posted.isEmpty());
+        assertEquals(List.of(), endOfDayDates);
     }
 
     @Test
