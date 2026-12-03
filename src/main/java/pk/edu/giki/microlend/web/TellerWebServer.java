@@ -109,15 +109,7 @@ public final class TellerWebServer {
     }
 
     private void serve(final HttpExchange exchange) throws IOException {
-        final String method = exchange.getRequestMethod();
-        final boolean post = HttpMethod.named(method).filter(HttpMethod.POST::equals).isPresent();
-        final byte[] body = post
-            ? exchange.getRequestBody().readNBytes(MAX_FORM_BYTES + 1) : new byte[0];
-        final WebResponse answer = body.length > MAX_FORM_BYTES
-            ? new WebResponse(WebResponse.PAYLOAD_TOO_LARGE, Html.page("Request too large",
-                "<p>A form may send at most " + MAX_FORM_BYTES + " bytes.</p>" + Html.backLink()))
-            : routes.dispatch(new WebRequest(method, exchange.getRequestURI().getPath(),
-                decodeForm(body)));
+        final WebResponse answer = answer(exchange);
         final byte[] bytes = answer.html().getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set(CONTENT_TYPE, HTML);
         exchange.sendResponseHeaders(answer.status(), bytes.length);
@@ -126,6 +118,31 @@ public final class TellerWebServer {
         }
     }
 
+    private WebResponse answer(final HttpExchange exchange) throws IOException {
+        final String method = exchange.getRequestMethod();
+        final boolean post = HttpMethod.named(method).filter(HttpMethod.POST::equals).isPresent();
+        final byte[] body = post
+            ? exchange.getRequestBody().readNBytes(MAX_FORM_BYTES + 1) : new byte[0];
+        if (body.length > MAX_FORM_BYTES) {
+            return new WebResponse(WebResponse.PAYLOAD_TOO_LARGE, Html.page("Request too large",
+                "<p>A form may send at most " + MAX_FORM_BYTES + " bytes.</p>" + Html.backLink()));
+        }
+        final Map<String, String> form;
+        try {
+            form = decodeForm(body);
+        } catch (IllegalArgumentException malformedEscape) {
+            return new WebResponse(WebResponse.BAD_REQUEST, Html.page("Malformed form",
+                "<p>The form could not be read: it contains a malformed % escape.</p>"
+                    + Html.backLink()));
+        }
+        return routes.dispatch(new WebRequest(method, exchange.getRequestURI().getPath(), form));
+    }
+
+    /**
+     * Decodes an {@code application/x-www-form-urlencoded} body.
+     *
+     * @throws IllegalArgumentException if a field holds a malformed percent escape
+     */
     private static Map<String, String> decodeForm(final byte[] bytes) {
         final Map<String, String> form = new HashMap<>();
         if (bytes.length == 0) {
