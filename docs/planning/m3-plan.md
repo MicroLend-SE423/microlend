@@ -80,7 +80,7 @@ records that in the PR.
 | Item | Closes | Done when |
 |---|---|---|
 | C-4 schema v3 and loan creation (application to schedule to disbursement), with a new-loan page | I-03, FR-01 to FR-07, CAPA-010 (with Hassan) | Red/green tests; a loan created on the page appears in posting and end of day |
-| Penalty owed supplied to posting (`PenaltyLookup`), so a payment clears penalty first | BR-18, FR-13 | Test through the production wiring |
+| Penalty owed supplied to posting, so a payment clears penalty first (built as the Decorator `PenaltyOwingInstalmentsDueSource`, PR #20, not as a per-instalment `PenaltyLookup`: penalty is accrued per loan) | BR-18, FR-13 | Test through the production wiring |
 | Engine posts the write-off once C-2 exists | I-07, BR-32, FR-25 | Test: a loan past 180 days is written off once, and a re-run changes nothing |
 | Two injected failure scenarios in the concurrent end of day (one loan's task fails; the database is busy) | M3 concurrency rubric | Tests show the other loans finish and a re-run completes the failed one |
 | End-to-end test: application, schedule, teller posting, end of day, statement | CAPA-010 | Runs in CI |
