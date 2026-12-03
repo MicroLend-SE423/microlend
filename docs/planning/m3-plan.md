@@ -4,7 +4,7 @@ Submission: **Sunday 6 Dec 2026, 23:59 PKT**, both courses on Teams (two PDFs an
 The demo and individual Q&A come after submission. M3 is 50% of the project grade in each course.
 
 Each member builds their own modules, so the individual 20% rests on their own commits.
-Document lead: Muhammad Ibrahim (decision D-05). The SE431 leads return to the rotation fixed in
+Document lead: Muhammad Ibrahim (decision D-06). The SE431 leads return to the rotation fixed in
 the M1 SE423 document, section 2, which M2 set aside under D-05: Tughral Hussain leads the SQAP and
 the risk register, Muhammad Ibrahim the test execution report and the RTM, Hassan Khalid the GQM
 programme and the final audit. Ibrahim drafts the documents; each lead reviews and defends theirs.
