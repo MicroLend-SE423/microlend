@@ -122,6 +122,11 @@ public final class CoreRepaymentPoster implements RepaymentPoster {
         addCredit(lines, loanId, EntryType.INTEREST_REPAYMENT, tiers.toInterest(), now);
         addCredit(lines, loanId, EntryType.PRINCIPAL_REPAYMENT, tiers.toPrincipal(), now);
         addCredit(lines, loanId, EntryType.ADVANCE_CREDIT, outcome.advanceCredit(), now);
+        if (!outcome.rebate().isZero()) {
+            // BR-22 on payoff: the interest given up, and the same amount owed back.
+            lines.add(LedgerEntry.debit(loanId, EntryType.INTEREST_REBATE, outcome.rebate(), now));
+            lines.add(LedgerEntry.credit(loanId, EntryType.REBATE_REFUND_DUE, outcome.rebate(), now));
+        }
         return lines;
     }
 
