@@ -30,11 +30,18 @@ final class RepaymentPage implements PageHandler {
     static final String OPERATOR = "operator";
 
     /**
-     * The largest cash payment a teller can post at once (DEF-014): twice the largest
-     * product's maximum loan, so no genuine payment is refused. A boundary check on input,
-     * not a business rule; amounts above the payoff are refused later by the poster.
+     * The largest cash payment a teller can post at once (DEF-014): ten times the
+     * largest product's maximum loan (RB-24, PKR 1,000,000.00), so even a full early
+     * payoff with interest and penalty is never refused at the counter. A boundary
+     * check on input, not a business rule; amounts above the payoff are refused later
+     * by the poster.
      */
-    static final Money TELLER_LIMIT = Money.of(new BigDecimal("1000000.00"));
+    static final Money TELLER_LIMIT = Money.of(new BigDecimal("10000000.00"));
+
+    private static final BigDecimal LIMIT_AMOUNT = new BigDecimal(TELLER_LIMIT.toPlainString());
+
+    /** Decimal places a typed amount may carry; more is refused before rescaling. */
+    private static final int MAX_DECIMALS = 2;
 
     private static final String NOT_POSTED = "Payment not posted";
 
@@ -50,18 +57,22 @@ final class RepaymentPage implements PageHandler {
     public WebResponse handle(final WebRequest request) {
         final RepaymentCommand command;
         try {
+            final BigDecimal amount = new BigDecimal(request.field(AMOUNT));
+            // Bounds first: compareTo and scale() read the exponent and never expand
+            // the number, while Money.of rescales it, which for 1e10000000 costs seconds.
+            if (amount.abs().compareTo(LIMIT_AMOUNT) > 0) {
+                return invalid("the amount is above the teller limit of "
+                    + TELLER_LIMIT.toPlainString());
+            }
+            if (amount.scale() > MAX_DECIMALS) {
+                return invalid("the amount carries more than " + MAX_DECIMALS
+                    + " decimal places");
+            }
             command = RepaymentCommand.cash(LoanId.of(request.form().getOrDefault(LOAN_ID, "")),
-                Money.of(new BigDecimal(request.field(AMOUNT))),
-                LocalDate.parse(request.field(BUSINESS_DATE)));
-        } catch (NumberFormatException | DateTimeParseException | InvalidMoneyException
-                 | InvalidLoanIdException | InvalidRepaymentException e) {
-            return new WebResponse(WebResponse.BAD_REQUEST, Html.page(NOT_POSTED,
-                "<p>Invalid input: " + Html.escape(e.getMessage()) + "</p>" + Html.backLink()));
-        }
-        if (command.amount().isGreaterThan(TELLER_LIMIT)) {
-            return new WebResponse(WebResponse.BAD_REQUEST, Html.page(NOT_POSTED,
-                "<p>Invalid input: the amount is above the teller limit of "
-                    + TELLER_LIMIT.toPlainString() + "</p>" + Html.backLink()));
+                Money.of(amount), LocalDate.parse(request.field(BUSINESS_DATE)));
+        } catch (NumberFormatException | ArithmeticException | DateTimeParseException
+                 | InvalidMoneyException | InvalidLoanIdException | InvalidRepaymentException e) {
+            return invalid(e.getMessage());
         }
         try {
             final PostingResult result = operator.runAs(request.form().get(OPERATOR),
@@ -71,6 +82,11 @@ final class RepaymentPage implements PageHandler {
             return new WebResponse(statusFor(refused), Html.page(NOT_POSTED,
                 "<p>" + Html.escape(refused.getMessage()) + "</p>" + Html.backLink()));
         }
+    }
+
+    private static WebResponse invalid(final String reason) {
+        return new WebResponse(WebResponse.BAD_REQUEST, Html.page(NOT_POSTED,
+            "<p>Invalid input: " + Html.escape(reason) + "</p>" + Html.backLink()));
     }
 
     private static int statusFor(final LoanDomainException refused) {
