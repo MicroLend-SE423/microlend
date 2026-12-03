@@ -109,6 +109,35 @@ class CoreRepaymentPosterTest {
     }
 
     @Test
+    @DisplayName("BR-22, DEF-013: a payoff with a rebate writes the balanced rebate pair")
+    void payoffWritesRebateLines() {
+        final PostingResult result = poster.post(cash("2210.00"));
+
+        final List<LedgerEntry> lines = ledger.entriesFor(LOAN);
+        assertTrue(lines.contains(
+            LedgerEntry.debit(LOAN, EntryType.INTEREST_REBATE, money("15.00"), NOW)), "" + lines);
+        assertTrue(lines.contains(
+            LedgerEntry.credit(LOAN, EntryType.REBATE_REFUND_DUE, money("15.00"), NOW)), "" + lines);
+        assertEquals(sum(lines, true), sum(lines, false));
+        assertEquals(lines, result.lines());
+    }
+
+    @Test
+    @DisplayName("BR-22: a payoff with no rebate (flat-rate product) writes no rebate lines")
+    void zeroRebateWritesNoRebateLines() {
+        final CoreRepaymentPoster noRebate = new CoreRepaymentPoster(new RepaymentAllocator(),
+            new SettlementPolicy((loan, date) -> Money.ZERO), loans, (loan, date) -> owing,
+            ledger, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        noRebate.post(cash("2210.00"));
+
+        for (final LedgerEntry line : ledger.entriesFor(LOAN)) {
+            assertTrue(line.type() != EntryType.INTEREST_REBATE
+                && line.type() != EntryType.REBATE_REFUND_DUE, "" + line);
+        }
+    }
+
+    @Test
     @DisplayName("payoff + 0.01 is refused and nothing is written, since no rule says how excess is returned")
     void excessOverPayoffIsRefused() {
         assertThrows(InvalidRepaymentException.class, () -> poster.post(cash("2210.01")));
