@@ -142,6 +142,26 @@ public final class LoanAccount {
     }
 
     /**
+     * Writes off a loan that is past recovery (BR-32, contract C-2).
+     *
+     * <p>The account keeps its outstanding principal as the amount written off;
+     * moving it in the ledger is {@link WriteOffPosting}'s balanced pair. The new
+     * account refuses payments (BR-26).</p>
+     *
+     * @param writtenOffOn the business date of the write-off
+     * @return a new, {@link LoanStatus#WRITTEN_OFF} account; this one is unchanged
+     * @throws LoanClosedException if the loan is already closed or written off
+     * @throws InvalidLoanAccountException if the date is null
+     */
+    public LoanAccount writeOff(final LocalDate writtenOffOn) {
+        ensureAcceptsPayment();
+        if (writtenOffOn == null) {
+            throw new InvalidLoanAccountException("write-off date is required for loan " + id);
+        }
+        return new LoanAccount(id, LoanStatus.WRITTEN_OFF, outstandingPrincipal, writtenOffOn);
+    }
+
+    /**
      * Reports whether the loan has stopped accepting payments, either because it
      * was repaid or because it was written off.
      *
