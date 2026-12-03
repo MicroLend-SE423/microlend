@@ -276,6 +276,32 @@ class TellerWebServerTest {
     }
 
     @Test
+    @DisplayName("DEF-014: a request body over the size cap is refused with 413 and nothing is posted")
+    void oversizedBodyIs413() throws Exception {
+        final Map<String, String> form = payment("LN-1", "10.00", "2027-03-11", "teller.amina");
+        form.put("padding", "x".repeat(TellerWebServer.MAX_FORM_BYTES));
+
+        final HttpResponse<String> response = post("/repayments", form);
+
+        assertEquals(413, response.statusCode());
+        assertTrue(posted.isEmpty());
+    }
+
+    @Test
+    @DisplayName("DEF-014: an amount up to the teller limit is posted, one paisa more is a 400")
+    void amountAboveTellerLimitIs400() throws Exception {
+        final HttpResponse<String> above =
+            post("/repayments", payment("LN-1", "1000000.01", "2027-03-11", "teller.amina"));
+        assertEquals(400, above.statusCode());
+        assertTrue(above.body().contains("1000000.00"), above.body());
+        assertTrue(posted.isEmpty());
+
+        assertEquals(200, post("/repayments",
+            payment("LN-1", "1000000.00", "2027-03-11", "teller.amina")).statusCode());
+        assertEquals(1, posted.size());
+    }
+
+    @Test
     @DisplayName("unknown paths are 404 and wrong methods are 405")
     void routing() throws Exception {
         assertEquals(404, get("/nowhere").statusCode());
