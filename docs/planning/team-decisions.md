@@ -173,6 +173,29 @@ stated with it. Until then, build against these decisions.
 
 ---
 
+## D-06 M3 Team Lead, document lead and SE431 leads
+
+- **Context.** D-05 made Muhammad Ibrahim the lead for every M2 document and noted that M3 should
+  spread the SE431 leads across all three members. The M1 SE423 document, section 2, had already
+  fixed who leads each M3 quality artifact.
+- **Decision.** Muhammad Ibrahim stays Team Lead, Integrator and document lead for M3: he drafts
+  both M3 documents and builds the PDFs. The SE431 M3 leads follow the M1 rotation:
+  - Tughral Hussain: the final IEEE 730 SQAP and the final risk register;
+  - Muhammad Ibrahim: the final test execution and coverage report and the final RTM;
+  - Hassan Khalid: the GQM programme and the final audit with CAPA closure.
+- **Consequences.**
+  - Each lead reviews the sections they lead before Sunday noon and defends them in the Q&A.
+  - Each module owner still writes and defends the parts about their own module.
+  - Two M2 slots of the M1 rotation stay unfilled (D-05). The SQAP records this in section 4.1.
+- **Who must act.** Tughral Hussain and Hassan Khalid: review the sections they lead (issues #17
+  and #18).
+- **Reopen if.** A lead cannot review before the submission; the document lead then signs it off
+  and the record says so.
+- **History.** 2026-12-03 proposed by Muhammad Ibrahim in the M3 plan (PR #16). The team confirms
+  it by approving that PR.
+
+---
+
 ## Open items created by these decisions (owner: Tughral Hussain, ledger)
 
 | ID | Item | Needed by | Blocks |
@@ -188,3 +211,4 @@ stated with it. Until then, build against these decisions.
 | Date | Change |
 |---|---|
 | 2026-11-16 | Record created with D-01 to D-05 and open items T-01 to T-05 (confirmed by Tughral Hussain for the team). |
+| 2026-12-03 | D-06 added (M3 leads), proposed in the M3 plan, PR #16; confirmed when the team approves that PR. |

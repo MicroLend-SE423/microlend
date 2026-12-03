@@ -51,8 +51,14 @@ public enum EntryType {
     /** Interest rebated on early settlement (BR-22). */
     INTEREST_REBATE,
 
-    /** Outstanding principal moved to the write-off account (BR-32). */
+    /** Outstanding principal moved to the write-off account (BR-32): the debit leg. */
     WRITE_OFF,
+
+    /**
+     * Principal no longer owed by the borrower once written off: the credit leg that
+     * balances {@link #WRITE_OFF} (BR-23, BR-32, contract C-2, schema version 4).
+     */
+    PRINCIPAL_WRITTEN_OFF,
 
     /** Compensating entry that reverses an earlier entry (BR-24). */
     REVERSAL
