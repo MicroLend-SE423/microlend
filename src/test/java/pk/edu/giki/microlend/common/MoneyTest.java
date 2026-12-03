@@ -36,6 +36,23 @@ class MoneyTest {
                 () -> Money.of(new BigDecimal("10.005")));
         }
 
+        /**
+         * DEF-043. A monetary column holds paisa in a 64-bit INTEGER (C-04), so no amount
+         * needs more than 16 digits before the decimal point. Refusing more is checked on
+         * the exponent, before the value is rescaled: {@code 1e10000000} would otherwise
+         * be expanded to ten million digits.
+         */
+        @Test
+        @DisplayName("more than 16 digits before the decimal point is refused, without expanding it")
+        void rejectsAmountTooLargeToStore() {
+            assertEquals("9999999999999999.99",
+                Money.of(new BigDecimal("9999999999999999.99")).toPlainString());
+            assertThrows(InvalidMoneyException.class,
+                () -> Money.of(new BigDecimal("10000000000000000.00")));
+            assertThrows(InvalidMoneyException.class,
+                () -> Money.of(new BigDecimal("1e10000000")));
+        }
+
         @Test
         @DisplayName("null is rejected rather than stored")
         void rejectsNull() {
@@ -89,6 +106,14 @@ class MoneyTest {
             final Money penalty = Money.of(new BigDecimal("1000.00"))
                 .percentage(new BigDecimal("0.05"));
             assertEquals("0.50", penalty.toPlainString());
+        }
+
+        @Test
+        @DisplayName("DEF-042: a negative percentage is refused, so no negative amount is made (BR-43)")
+        void negativePercentageIsRefused() {
+            final Money thousand = Money.of(new BigDecimal("1000.00"));
+            assertThrows(InvalidMoneyException.class,
+                () -> thousand.percentage(new BigDecimal("-5")));
         }
     }
 
