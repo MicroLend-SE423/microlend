@@ -232,6 +232,7 @@ def load_xml(path):
 # ---------------------------------------------------------------- defect log
 
 ACTIVITIES = (("static analysis", "Static analysis"), ("review pr", "PR review"),
+              ("review of", "Milestone work review"),
               ("independent", "Independent code review"), ("repository", "SCM / CI review"),
               ("ci configuration", "SCM / CI review"), ("inspection", "Fagan inspection"),
               ("metrics", "Metrics analysis"), ("test", "Test"), ("ci", "CI"))
@@ -631,6 +632,7 @@ def self_test():
     assert activity("Independent code review") == "Independent code review"
     assert activity("CI run 123") == "CI" and activity("Test") == "Test"
     assert activity("Metrics analysis (GQM metric M12), Muhammad Ibrahim") == "Metrics analysis"
+    assert activity("Review of M3 work, Muhammad Ibrahim") == "Milestone work review"
     assert status("Verified (`e3f585d`; CI run 1 passed)") == "Verified"
     assert status("Deferred: history is not rewritten") == "Deferred"
     assert status("Fixed in part. SA-05: refactor `0e51f2f`") == "Fixed in part"
