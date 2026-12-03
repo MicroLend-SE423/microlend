@@ -91,7 +91,8 @@ public final class LoanOriginationService {
      * <p>A product only generates schedules inside its band, so for an amount or tenure
      * outside it no instalment is estimated and the burden counts the existing loans only.
      * Such an application is still rejected, by the band rule (BR-06, BR-07), which runs
-     * after the burden rule; if the burden were also exceeded, the band is the reason given.</p>
+     * after the burden rule; if the burden were also exceeded, the band is the reason given.
+     * This reading of BR-08 is recorded in the business rules change log, version 1.3.</p>
      */
     private static Money monthlyInstalment(final LoanProduct product,
                                            final LoanApplication application) {
