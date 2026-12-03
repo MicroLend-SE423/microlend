@@ -31,6 +31,12 @@ public final class Money implements Comparable<Money> {
     /** Zero, the only value that is both a valid amount and an empty one. */
     public static final Money ZERO = new Money(BigDecimal.ZERO.setScale(SCALE, ROUNDING));
 
+    /**
+     * Digits allowed before the decimal point. A monetary column holds paisa in a
+     * 64-bit INTEGER (C-04), which fits any amount up to this many digits.
+     */
+    public static final int MAX_WHOLE_DIGITS = 16;
+
     private static final BigDecimal PER_CENT_DIVISOR = new BigDecimal("100");
 
     private final BigDecimal amount;
@@ -43,9 +49,10 @@ public final class Money implements Comparable<Money> {
      * Creates a monetary value, rejecting anything that would break an invariant.
      *
      * @param value the amount; must be non-null, non-negative, and must not carry
-     *     more than {@link #SCALE} decimal places
+     *     more than {@link #SCALE} decimal places or {@link #MAX_WHOLE_DIGITS} digits
+     *     before the decimal point
      * @return the normalised value
-     * @throws InvalidMoneyException if the value is null, negative, or too precise
+     * @throws InvalidMoneyException if the value is null, negative, too precise or too large
      */
     public static Money of(final BigDecimal value) {
         if (value == null) {
@@ -54,6 +61,12 @@ public final class Money implements Comparable<Money> {
         if (value.scale() > SCALE) {
             throw new InvalidMoneyException(
                 "amount carries more than " + SCALE + " decimal places: " + value.toPlainString());
+        }
+        // precision and scale read the exponent, so this check never expands the number;
+        // setScale below would, and for 1e10000000 that costs seconds (DEF-043).
+        if (value.precision() - value.scale() > MAX_WHOLE_DIGITS) {
+            throw new InvalidMoneyException("amount has more than " + MAX_WHOLE_DIGITS
+                + " digits before the decimal point");
         }
         if (value.signum() < 0) {
             throw new InvalidMoneyException(
@@ -96,11 +109,17 @@ public final class Money implements Comparable<Money> {
      * Takes a percentage of this amount, rounded to the project's scale.
      *
      * @param percent the percentage to apply, for example {@code 0.05} for the
-     *     daily penalty rate of BR-27
+     *     daily penalty rate of BR-27; zero or more
      * @return the resulting amount
+     * @throws InvalidMoneyException if the percentage is negative, which would make a
+     *     negative amount (BR-43)
      */
     public Money percentage(final BigDecimal percent) {
         Objects.requireNonNull(percent, "percent is required");
+        if (percent.signum() < 0) {
+            throw new InvalidMoneyException(
+                "percentage may not be negative: " + percent.toPlainString());
+        }
         final BigDecimal result = this.amount
             .multiply(percent)
             .divide(PER_CENT_DIVISOR, SCALE, ROUNDING);
