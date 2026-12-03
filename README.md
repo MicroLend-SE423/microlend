@@ -43,28 +43,44 @@ nothing else to install — the wrapper downloads what it needs on first use.
 # static analysis — enforces constraint C-01 (no double/float for money)
 ./gradlew checkstyleMain checkstyleTest
 
-# coverage report
+# coverage report, and the 60% branch-coverage gate
 ./gradlew jacocoTestReport
+./gradlew coverageGate
 
-# run the application
+# mutation testing (on demand, about 2 minutes)
+./gradlew pitest
+
+# QR-01 (end of day over 10,000 loans) and QR-06 (concurrent test, 50 runs); minutes
+./gradlew qrEvidence
+
+# PMD report (findings are triaged by hand in qa/static-analysis-report.md)
+./gradlew --init-script config/pmd-init.gradle pmdMain
+
+# run the application: the teller web interface on http://127.0.0.1:8080
 ./gradlew run
+./gradlew run --args="seed-demo"                     # add the three demonstration products
+./gradlew run --args="import HBL statement.csv"      # import one bank statement (HBL or MCB)
 ```
 
-Reports are written under `build/reports/`: JUnit results in `tests/test/`,
-coverage in `jacoco/test/html/index.html`, and Checkstyle findings in
-`checkstyle/`.
+Reports are written under `build/reports/`: JUnit results in `tests/test/` (and
+`tests/qrEvidence/`), coverage in `jacoco/test/html/index.html`, Checkstyle findings in
+`checkstyle/`, PMD in `pmd/` and mutation results in `pitest/`.
 
-Every push runs the same four steps in GitHub Actions, so a green build locally
-and a green build in CI mean the same thing.
+Every push runs the same steps in GitHub Actions: compile, tests, Checkstyle, the PMD
+report, the coverage report and the coverage gate. Pull requests also get a warning for any
+green commit that changes a test file. After a merge into `develop` or `main`, a second job
+runs `qrEvidence`. A green build locally and a green build in CI mean the same thing.
 
 ## Repository layout
 
 ```
 src/main/java/      production code, one package per module
 src/test/java/      JUnit tests, mirroring the production package structure
-config/             checkstyle.xml — the project coding standard (SQAP 4.4)
-qa/                 SQA records: risk register, RTM, defect log, inspection records
-docs/               design documentation, diagrams, milestone reports
+config/             checkstyle.xml — the project coding standard (SQAP 4.4); pmd-init.gradle
+qa/                 SQA records (table below); qa/tools/ holds the scripts that generate the
+                    test execution and GQM data from the build and the repository
+docs/               milestone reports and their PDF build; docs/planning/ holds the team
+                    decisions and the milestone plans
 .github/workflows/  CI pipeline
 ```
 
@@ -96,7 +112,7 @@ feat(green): absorb rounding residue in ScheduleAssembler
 refactor: extract RoundingPolicy from ScheduleAssembler
 ```
 
-Other prefixes: `docs:`, `chore:`, `fix:`, `test:` (for tests that are not part of a red-green cycle).
+Other prefixes: `docs:`, `chore:`, `build:`, `fix:` (and `fix(green):` when a fix ends a red test), `test:` (for tests that are not part of a red-green cycle, such as characterisation tests before a refactoring).
 
 ### Baselines
 
@@ -125,21 +141,32 @@ compares scale (`2.50` is not `equals` to `2.5`).
 
 | File | Contents |
 |---|---|
-| `qa/risk-register.md` | Living risk register, initiated at M1, updated at every milestone |
+| `qa/sqap.md` | Final IEEE 730 Software Quality Assurance Plan (M3) |
+| `qa/risk-register.md` | Living risk register, initiated at M1, re-scored at M2 and M3 |
 | `qa/rtm.md` | Requirements Traceability Matrix: requirement → design → code → test → result |
-| `qa/defect-log.md` | Inspection defects and corrective action tracking (from M2) |
-| `qa/inspections/` | Fagan inspection records: checklists, logging meeting minutes, follow-up (from M2) |
-| `qa/m1-ai-usage-log.md` | AI Usage Log for this milestone; M2 and M3 have their own |
+| `qa/defect-log.md` | Defects from every source, with corrective and preventive actions (CAPA), from M2 |
+| `qa/vv-plan.md` | IEEE 1012 verification and validation plan (M2) |
+| `qa/test-design/` | Black-box (EP, BVA) and white-box (CFG, basis paths) test designs (M2) |
+| `qa/test-execution-report.md` | Final test execution and coverage report (M3); data in `test-execution-report-data.md` |
+| `qa/gqm.md` | GQM measurement programme (M3); data in `gqm-data.md` |
+| `qa/final-audit.md` | Final audit and CAPA closure (M3) |
+| `qa/static-analysis-report.md` | Checkstyle and PMD findings, triaged (M2) |
+| `qa/scm-evidence.md` | Repository controls, CI runs and pull-request evidence |
+| `qa/inspections/` | Fagan inspection package for INS-01 (planned; not held, no inspector was assigned) |
+| `qa/m1-ai-usage-log.md` | AI Usage Log for M1; M2 and M3 have their own |
 
 ## Team
 
-| Member | Reg. # | Primary modules (SE423) | Pattern owned | SE431 deliverable lead (M1) |
-|---|---|---|---|---|
-| Muhammad Ibrahim | 2023446 | `origination`, `delinquency` | Adapter | SQAP scope & outline, risk register |
-| Hassan Khalid | 2023242 | `products`, `reporting` | Factory Method | Quality requirements (25010), RTM v1 |
-| Tughral Hussain | 2023532 | `ledger` | Decorator | Standards awareness, Cost of Quality |
+| Member | Reg. # | Primary modules (SE423) | Pattern owned | SE431 lead M1 | SE431 lead M3 |
+|---|---|---|---|---|---|
+| Muhammad Ibrahim | 2023446 | `origination`, `delinquency`, `ledger.importing` | Adapter | SQAP scope & outline, risk register | Test execution report, RTM |
+| Hassan Khalid | 2023242 | `products`, `reporting` | Factory Method | Quality requirements (25010), RTM v1 | GQM programme, final audit and CAPA |
+| Tughral Hussain | 2023532 | `ledger`, `persistence`, `web` | Decorator | Standards awareness, Cost of Quality | Final SQAP, risk register |
 
-**Team Lead / Integrator (M1):** Muhammad Ibrahim — final integration and the version-control repository. This role rotates at each milestone.
+**Team Lead / Integrator:** Muhammad Ibrahim at M1, M2 and M3 — integration, the repository
+and the milestone documents. The role was meant to rotate; the team kept it with one member
+(decisions D-05 and D-06 in `docs/planning/team-decisions.md`).
 
-SE431 deliverable ownership rotates each milestone across M1–M3, so every member
-leads each kind of quality artifact once and reviews the others.
+SE431 leads were meant to rotate so that every member leads each kind of quality artifact once.
+At M2 one member led every record (D-05), so M2 is outside the rotation; M3 returns to the
+leads fixed at M1 (D-06).
