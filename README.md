@@ -50,7 +50,8 @@ nothing else to install — the wrapper downloads what it needs on first use.
 # mutation testing (on demand, about 2 minutes)
 ./gradlew pitest
 
-# QR-01 (end of day over 10,000 loans) and QR-06 (concurrent test, 50 runs); minutes
+# QR-01 (end of day over 10,000 loans) and QR-06 (concurrent test, 50 runs); minutes.
+# The task comes with PR #23, which is still open.
 ./gradlew qrEvidence
 
 # PMD report (findings are triaged by hand in qa/static-analysis-report.md)
@@ -62,14 +63,16 @@ nothing else to install — the wrapper downloads what it needs on first use.
 ./gradlew run --args="import HBL statement.csv"      # import one bank statement (HBL or MCB)
 ```
 
-Reports are written under `build/reports/`: JUnit results in `tests/test/` (and
-`tests/qrEvidence/`), coverage in `jacoco/test/html/index.html`, Checkstyle findings in
-`checkstyle/`, PMD in `pmd/` and mutation results in `pitest/`.
+Reports are written under `build/reports/`: JUnit results in `tests/test/` (and, with
+PR #23, `tests/qrEvidence/`), coverage in `jacoco/test/html/index.html`, Checkstyle findings
+in `checkstyle/`, PMD in `pmd/` and mutation results in `pitest/`.
 
 Every push runs the same steps in GitHub Actions: compile, tests, Checkstyle, the PMD
 report, the coverage report and the coverage gate. Pull requests also get a warning for any
-green commit that changes a test file. After a merge into `develop` or `main`, a second job
-runs `qrEvidence`. A green build locally and a green build in CI mean the same thing.
+green commit that changes a test file. PR #23 (open) adds a second job that runs
+`qrEvidence` after a merge into `develop` or `main`. A green build locally and a green build
+in CI mean the same thing.
+<!-- TODO(M3 final): PR #23 merged or not; if merged, drop the "open" notes above -->
 
 ## Repository layout
 
