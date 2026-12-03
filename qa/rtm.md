@@ -78,7 +78,7 @@ Traceability runs both ways; each direction finds a defect the other cannot:
 |---|---|---|---|
 | C-01 | No `double` or `float` for monetary values | Checkstyle rule, build fails | **active** |
 | C-02 | `BigDecimal` compared with `compareTo() == 0` | Inspection checklist (no automated rule at M1) | active |
-| C-03 | No cyclic dependencies between module packages | ArchUnit test in CI from M2: `ArchitectureTest.noCyclesBetweenModules`, run by `./gradlew build`; since 21 Nov also `ledgerDoesNotDependOnItsClients` (no `ledger` dependency on `origination` or `delinquency`) and `originationDependsOnlyOnTheKernel` | verified (PR #8 CI run 43596655380 for e0f9ecb); the rules covering `origination` and `delinquency` pass in PR #9 CI, run 44930290499 |
+| C-03 | No cyclic dependencies between module packages | ArchUnit test in CI from M2: `ArchitectureTest.noCyclesBetweenModules`, run by `./gradlew build`; since 21 Nov also `ledgerDoesNotDependOnItsClients` (no `ledger` dependency on `origination` or `delinquency`) and `originationDependsOnNeitherLedgerNorDelinquency` (named `originationDependsOnlyOnTheKernel` until `c3c022d`, PR #19, when `origination` began to use `products`; the assertion is unchanged) | verified (PR #8 CI run 43596655380 for e0f9ecb); the rules covering `origination` and `delinquency` pass in PR #9 CI, run 44930290499 |
 | C-04 | Monetary columns stored as integer minor units | Schema DDL review; `SchemaMigratorTest.moneyColumnsAreInteger` (`persistence/SchemaMigrator.java`); `SqliteLedgerRepositoryTest.moneyStoredAsPaisa` | verified (PR CI run 42982638575) |
 
 ## 4. Coverage summary
