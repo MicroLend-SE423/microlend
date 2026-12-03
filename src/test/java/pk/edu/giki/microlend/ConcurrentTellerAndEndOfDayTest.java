@@ -23,6 +23,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import pk.edu.giki.microlend.common.LoanId;
@@ -37,13 +39,15 @@ import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
  * The concurrent operation end to end (M1 section 3.6, QR-06): four teller threads post
  * to the same loans while the end-of-day engine runs, all through the production wiring
  * in {@link CompositionRoot} against one SQLite file. No posting may be lost, every
- * posting must balance, and every loan must get its snapshot.
+ * posting must balance, and every loan must get its snapshot. Every build runs it once;
+ * {@code ./gradlew qrEvidence} runs it 50 times, each on a fresh database (QR-06).
  */
 class ConcurrentTellerAndEndOfDayTest {
 
     private static final int LOANS = 5;
     private static final int TELLERS = 4;
     private static final int POSTS_PER_TELLER_PER_LOAN = 5;
+    private static final int QR06_RUNS = 50;
     private static final LocalDate TODAY = LocalDate.of(2027, 3, 11);
     private static final Clock CLOCK =
         Clock.fixed(Instant.parse("2027-03-11T18:00:00Z"), ZoneOffset.UTC);
@@ -87,6 +91,17 @@ class ConcurrentTellerAndEndOfDayTest {
     @Test
     @DisplayName("QR-06: tellers and end of day on the same loans lose no posting and stay balanced")
     void tellersAndEndOfDayTogether() throws Exception {
+        tellersAndEndOfDayOnce();
+    }
+
+    @RepeatedTest(value = QR06_RUNS, name = "QR-06 run {currentRepetition} of {totalRepetitions}")
+    @Tag("qr-evidence")
+    @DisplayName("QR-06: 50 runs of tellers and end of day lose no posting and stay balanced")
+    void fiftyRuns() throws Exception {
+        tellersAndEndOfDayOnce();
+    }
+
+    private void tellersAndEndOfDayOnce() throws Exception {
         final List<InstalmentDue> owing = List.of(new InstalmentDue(1, TODAY.minusDays(10),
             Money.ZERO, Money.ZERO, Money.ZERO, money("40000.00")));
         final CompositionRoot root = new CompositionRoot(database, CLOCK, (loan, date) -> owing,
