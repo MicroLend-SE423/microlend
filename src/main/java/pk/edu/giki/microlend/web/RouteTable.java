@@ -35,14 +35,17 @@ public final class RouteTable {
         if (!path.startsWith("/")) {
             throw new IllegalArgumentException("a path starts with '/', got " + path);
         }
-        final Map<HttpMethod, PageHandler> methods =
-            byPath.computeIfAbsent(path, any -> new EnumMap<>(HttpMethod.class));
-        synchronized (methods) {
-            if (methods.containsKey(method)) {
+        // Copy on write: a published map is never changed, so dispatch needs no lock.
+        byPath.compute(path, (samePath, existing) -> {
+            final Map<HttpMethod, PageHandler> methods = new EnumMap<>(HttpMethod.class);
+            if (existing != null) {
+                methods.putAll(existing);
+            }
+            if (methods.putIfAbsent(method, handler) != null) {
                 throw new IllegalArgumentException(method + " " + path + " already has a page");
             }
-            methods.put(method, handler);
-        }
+            return methods;
+        });
         return this;
     }
 
@@ -58,10 +61,7 @@ public final class RouteTable {
             return new WebResponse(WebResponse.NOT_FOUND,
                 Html.page("Not found", "<p>No such page.</p>"));
         }
-        final Optional<PageHandler> handler;
-        synchronized (methods) {
-            handler = HttpMethod.named(request.method()).map(methods::get);
-        }
+        final Optional<PageHandler> handler = HttpMethod.named(request.method()).map(methods::get);
         return handler.map(page -> page.handle(request))
             .orElseGet(() -> new WebResponse(WebResponse.METHOD_NOT_ALLOWED,
                 Html.page("Method not allowed", "<p>Use the form.</p>" + Html.backLink())));
