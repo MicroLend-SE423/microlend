@@ -44,7 +44,10 @@ From the repository root, on a clean checkout of the commit in section 2:
    It mutates every production class and runs every test except the three slow concurrency,
    fault-injection and architecture tests (`pitest { excludedTestClasses }` in `build.gradle`).
 3. `python qa/tools/test_execution_report.py`. Writes `qa/test-execution-report-data.md`.
-   `python qa/tools/test_execution_report.py --self-test` checks the script's parsers.
+   `python qa/tools/test_execution_report.py --self-test` checks the script's parsers. The script
+   also reads the QR-01 and QR-06 results that `./gradlew qrEvidence` writes to
+   `build/test-results/qrEvidence/`; that task comes with PR #23, which is still open
+   <!-- TODO(M3 final): merged or not; if merged, run ./gradlew qrEvidence before step 3 -->.
 
 The CI workflow (`.github/workflows/build.yml`) runs the compile, test, Checkstyle and JaCoCo steps
 on every push and pull request and keeps the reports for 90 days; its run on the same commit is
@@ -108,11 +111,11 @@ sections 4 and 7):
 | Coverage: lines / branches / methods | <!-- TODO(M3 final) --> |
 | Mutation score / test strength | <!-- TODO(M3 final): from the generated tables, or "not run" --> |
 
-The generated tables follow (`qa/test-execution-report-data.md`): whole-suite results, designed
-cases against the build, a cross-check of the design documents' own counts, the exceptions table
-(every case not passing or not fully automated), the per-requirement roll-up, coverage by package
-and for the six white-box methods, and mutation results. The full per-case tables stay in that
-file and are left out of the PDF.
+The generated tables (`qa/test-execution-report-data.md`) are printed in the PDF directly after
+this report: whole-suite results, designed cases against the build, a cross-check of the design
+documents' own counts, the exceptions table (every case not passing or not fully automated), the
+per-requirement roll-up, coverage by package and for the six white-box methods, and mutation
+results. The full per-case tables stay in that file and are left out of the PDF.
 
 **Designed cases not automated.** Each case the exceptions table lists as *not automated* or
 *partly automated* is explained here, with the requirement it leaves unverified:

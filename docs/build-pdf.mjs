@@ -1,7 +1,7 @@
 // Builds the milestone submission PDFs.
 //
 //   npm install          (once, inside docs/)
-//   npm run build                build the current milestone's two documents (M2)
+//   npm run build                build the current milestone's two documents (M3)
 //   npm run build -- m3-se431    build one document; M1 keys are se423 and se431, M2 keys m2-*
 //
 // Pipeline: markdown → HTML (pandoc) → paged PDF (Paged.js on headless Chromium).
@@ -92,20 +92,23 @@ const CURRENT = ['m3-se423', 'm3-se431'];
 // kept under qa/ is submitted from its single source instead of a pasted copy.
 // Its title becomes section N and its headings move down one level, with their
 // numbers prefixed by N (`## 3. Scope` becomes `### N.3 Scope`).
+// A dotted number (`<!-- include 3.9 path -->`) adds the file as subsection 3.9 of the
+// section before it; its headings keep their level, so such a file uses `####` and below.
 function expandIncludes(md) {
-  return md.replace(/^<!-- include (\d+) (\S+) -->$/gm, (_, n, file) => {
+  return md.replace(/^<!-- include (\d+(?:\.\d+)?) (\S+) -->$/gm, (_, n, file) => {
     const body = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const lines = body.split('\n');
     const title = lines[0].replace(/^# (MicroLend\s*[-—]\s*)?/, '').trim();
+    const sub = n.includes('.');
     let inFence = false;
     const rest = lines.slice(1).map(line => {
       if (/^```/.test(line)) inFence = !inFence;
       if (inFence) return line;
       const m = line.match(/^(#{2,5}) (?:(\d+(?:\.\d+)*)\.? )?(.+)$/);
       if (!m) return line;
-      return `#${m[1]} ${m[2] ? `${n}.${m[2]} ` : ''}${m[3]}`;
+      return `${sub ? '' : '#'}${m[1]} ${m[2] ? `${n}.${m[2]} ` : ''}${m[3]}`;
     });
-    return `## ${n}. ${title}\n${rest.join('\n')}`;
+    return `${sub ? `### ${n}` : `## ${n}.`} ${title}\n${rest.join('\n')}`;
   });
 }
 

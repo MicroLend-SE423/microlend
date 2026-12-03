@@ -65,6 +65,8 @@ cd docs; npm install; npm run build                   # rebuilds this PDF and th
 
 <!-- include 3 ../qa/test-execution-report.md -->
 
+<!-- include 3.9 ../qa/test-execution-report-data.md -->
+
 <!-- include 4 ../qa/gqm.md -->
 
 <!-- include 5 ../qa/risk-register.md -->
