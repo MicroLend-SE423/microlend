@@ -5,9 +5,12 @@ import java.io.Reader;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
+import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.LockRegistry;
 import pk.edu.giki.microlend.delinquency.EndOfDayEngine;
 import pk.edu.giki.microlend.ledger.AuditLoggingPoster;
@@ -25,9 +28,12 @@ import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.ledger.importing.InvalidStatementException;
 import pk.edu.giki.microlend.ledger.importing.StatementAdapters;
 import pk.edu.giki.microlend.ledger.importing.StatementImportJob;
+import pk.edu.giki.microlend.origination.LoanOriginationService;
+import pk.edu.giki.microlend.persistence.SqliteBorrowerHistory;
 import pk.edu.giki.microlend.persistence.SqliteDailyResultStore;
 import pk.edu.giki.microlend.persistence.SqliteDatabase;
 import pk.edu.giki.microlend.persistence.SqliteLedgerRepository;
+import pk.edu.giki.microlend.persistence.SqliteLoanBook;
 import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
 import pk.edu.giki.microlend.persistence.SqlitePaymentReferences;
 import pk.edu.giki.microlend.persistence.SqliteProductCatalogue;
@@ -58,11 +64,15 @@ import pk.edu.giki.microlend.products.ScheduleRepository;
  */
 public final class CompositionRoot {
 
+    /** Characters of a random UUID used after {@code LN-} in a new loan's identifier. */
+    private static final int LOAN_ID_LENGTH = 8;
+
     private final List<AuditRecord> auditTrail = new CopyOnWriteArrayList<>();
     private final List<Duration> timings = new CopyOnWriteArrayList<>();
     private final RepaymentPoster importPoster;
     private final RepaymentPoster tellerPoster;
     private final EndOfDayEngine endOfDayEngine;
+    private final LoanOriginationService originationService;
 
     /**
      * Wires both chains and the end-of-day engine.
@@ -90,6 +100,10 @@ public final class CompositionRoot {
         this.tellerPoster = new AuditLoggingPoster(
             new TimingPoster(core, System::nanoTime, (c, elapsed, ok) -> timings.add(elapsed)),
             operator, auditTrail::add, clock);
+        this.originationService = new LoanOriginationService(new SqliteProductCatalogue(database),
+            new SqliteBorrowerHistory(database), new SqliteLoanBook(database, clock),
+            () -> LoanId.of("LN-" + UUID.randomUUID().toString().substring(0, LOAN_ID_LENGTH)
+                .toUpperCase(Locale.ROOT)));
     }
 
     /**
@@ -142,6 +156,16 @@ public final class CompositionRoot {
      */
     public EndOfDayEngine endOfDayEngine() {
         return endOfDayEngine;
+    }
+
+    /**
+     * Returns the loan origination service (I-03), which opens approved loans with their
+     * schedule and disbursement on the same database.
+     *
+     * @return the service
+     */
+    public LoanOriginationService originationService() {
+        return originationService;
     }
 
     /**

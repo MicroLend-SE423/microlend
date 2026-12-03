@@ -12,6 +12,12 @@ public enum EntryType {
     /** Principal paid out to the borrower at disbursement. */
     PRINCIPAL_DISBURSEMENT,
 
+    /**
+     * Cash paid out at disbursement: the credit leg that balances
+     * {@link #PRINCIPAL_DISBURSEMENT} (BR-23, contract C-4, schema version 3).
+     */
+    DISBURSEMENT_PAYOUT,
+
     /** Penalty charged by the end-of-day engine (BR-27): the debit leg of an accrual. */
     PENALTY_ACCRUAL,
 
