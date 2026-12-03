@@ -33,6 +33,12 @@ public final class TellerWebServer {
     private static final String CONTENT_TYPE = "Content-Type";
     private static final String HTML = "text/html; charset=utf-8";
 
+    /**
+     * The largest form body read, in bytes (DEF-014). The teller form has four short
+     * fields, so anything larger is refused with 413 before it is decoded.
+     */
+    public static final int MAX_FORM_BYTES = 8 * 1024;
+
     /** Requests served at once, so tellers at several counters are not queued. */
     private static final int REQUEST_THREADS = 4;
 
@@ -104,10 +110,14 @@ public final class TellerWebServer {
 
     private void serve(final HttpExchange exchange) throws IOException {
         final String method = exchange.getRequestMethod();
-        final Map<String, String> form = HttpMethod.named(method)
-            .filter(HttpMethod.POST::equals).isPresent() ? readForm(exchange) : Map.of();
-        final WebResponse answer =
-            routes.dispatch(new WebRequest(method, exchange.getRequestURI().getPath(), form));
+        final boolean post = HttpMethod.named(method).filter(HttpMethod.POST::equals).isPresent();
+        final byte[] body = post
+            ? exchange.getRequestBody().readNBytes(MAX_FORM_BYTES + 1) : new byte[0];
+        final WebResponse answer = body.length > MAX_FORM_BYTES
+            ? new WebResponse(WebResponse.PAYLOAD_TOO_LARGE, Html.page("Request too large",
+                "<p>A form may send at most " + MAX_FORM_BYTES + " bytes.</p>" + Html.backLink()))
+            : routes.dispatch(new WebRequest(method, exchange.getRequestURI().getPath(),
+                decodeForm(body)));
         final byte[] bytes = answer.html().getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set(CONTENT_TYPE, HTML);
         exchange.sendResponseHeaders(answer.status(), bytes.length);
@@ -116,11 +126,12 @@ public final class TellerWebServer {
         }
     }
 
-    private static Map<String, String> readForm(final HttpExchange exchange) throws IOException {
-        final String body = new String(exchange.getRequestBody().readAllBytes(),
-            StandardCharsets.UTF_8);
+    private static Map<String, String> decodeForm(final byte[] bytes) {
         final Map<String, String> form = new HashMap<>();
-        for (final String pair : body.split("&")) {
+        if (bytes.length == 0) {
+            return form;
+        }
+        for (final String pair : new String(bytes, StandardCharsets.UTF_8).split("&")) {
             final int equals = pair.indexOf('=');
             if (equals > 0) {
                 form.put(URLDecoder.decode(pair.substring(0, equals), StandardCharsets.UTF_8),

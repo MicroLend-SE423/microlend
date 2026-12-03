@@ -29,6 +29,13 @@ final class RepaymentPage implements PageHandler {
     static final String BUSINESS_DATE = "businessDate";
     static final String OPERATOR = "operator";
 
+    /**
+     * The largest cash payment a teller can post at once (DEF-014): twice the largest
+     * product's maximum loan, so no genuine payment is refused. A boundary check on input,
+     * not a business rule; amounts above the payoff are refused later by the poster.
+     */
+    static final Money TELLER_LIMIT = Money.of(new BigDecimal("1000000.00"));
+
     private static final String NOT_POSTED = "Payment not posted";
 
     private final RepaymentPoster tellerPoster;
@@ -50,6 +57,11 @@ final class RepaymentPage implements PageHandler {
                  | InvalidLoanIdException | InvalidRepaymentException e) {
             return new WebResponse(WebResponse.BAD_REQUEST, Html.page(NOT_POSTED,
                 "<p>Invalid input: " + Html.escape(e.getMessage()) + "</p>" + Html.backLink()));
+        }
+        if (command.amount().isGreaterThan(TELLER_LIMIT)) {
+            return new WebResponse(WebResponse.BAD_REQUEST, Html.page(NOT_POSTED,
+                "<p>Invalid input: the amount is above the teller limit of "
+                    + TELLER_LIMIT.toPlainString() + "</p>" + Html.backLink()));
         }
         try {
             final PostingResult result = operator.runAs(request.form().get(OPERATOR),
