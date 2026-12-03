@@ -118,11 +118,21 @@ stated with it. Until then, build against these decisions.
   - Posting the rebate as an `INTEREST_REBATE` ledger line is not built yet. It needs Tughral
     (ledger) once the amount is real.
   - FR-15 stays *partial* in the RTM until both are done.
+  - **Added 2026-12-03 (PR #27 review).** A payoff that closes the loan with a non-zero rebate
+    writes an `INTEREST_REBATE` debit and a `REBATE_REFUND_DUE` credit: the unearned interest,
+    owed back to the borrower. That is only a true refund if the payment collected the interest
+    first. So the early-settlement quote (T-05) **collects all remaining principal plus all
+    remaining scheduled interest**, and the rebate then gives the unearned part back. Under
+    D-02 an ordinary payment never collects future interest, so with today's products a payoff
+    has a zero rebate and no pair is written. If the team instead wants T-05 to quote only
+    earned interest, the `REBATE_REFUND_DUE` credit must be dropped at the same time, or the
+    refund would be of money never received.
 - **Who must act.** Hassan: implementations and tests at the BR-22 boundaries (exact payoff,
   payoff + 0.01, per product). Tughral: the rebate ledger line.
 - **Reopen if.** The team decides the rebate should be computed from the schedule alone in
   `ledger`. That is not recommended, because it puts product arithmetic in the ledger.
-- **History.** 2026-11-14 interface added (L-06); 2026-11-16 decided.
+- **History.** 2026-11-14 interface added (L-06); 2026-11-16 decided; 2026-12-03 rebate pair
+  posted (DEF-013, PR #27) and the T-05 quote it relies on recorded.
 
 ## D-04 Ledger posting shape: `PAYMENT_RECEIVED` debit and `LedgerWriter.appendAll`
 
@@ -204,7 +214,7 @@ stated with it. Until then, build against these decisions.
 | T-02 | Balancing entry type for penalty accrual; schema v2 CHECK | before I-06 writes penalties | D-04, I-06 |
 | T-03 | `LoanAccount` write-off transition, plus `WRITE_OFF` debit/credit pair | before I-07 (write-off) | D-04, I-07 |
 | T-04 | `INTEREST_REBATE` line for BR-22, once H-07 returns real amounts | M3 | D-03 |
-| T-05 | Explicit early-settlement operation (all remaining principal plus settlement interest) | M3 | D-02 |
+| T-05 | Explicit early-settlement operation (all remaining principal plus all remaining scheduled interest; the BR-22 rebate then refunds the unearned part, see D-03) | M3 | D-02, D-03 |
 
 ## Change log
 
