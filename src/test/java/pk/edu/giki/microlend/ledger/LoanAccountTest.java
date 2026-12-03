@@ -206,4 +206,53 @@ class LoanAccountTest {
                 () -> LoanAccount.restore(LOAN, LoanStatus.WRITTEN_OFF, OUTSTANDING, null));
         }
     }
+
+    @Nested
+    @DisplayName("write-off (BR-32, FR-25, contract C-2)")
+    class WriteOff {
+
+        private final LocalDate writtenOffOn = LocalDate.of(2027, 9, 30);
+
+        @Test
+        @DisplayName("an active loan is written off on the given date, keeping the amount written off")
+        void activeLoanIsWrittenOff() {
+            final LoanAccount active = LoanAccount.active(LOAN, OUTSTANDING);
+
+            final LoanAccount writtenOff = active.writeOff(writtenOffOn);
+
+            assertEquals(LoanStatus.WRITTEN_OFF, writtenOff.status());
+            assertEquals(Optional.of(writtenOffOn), writtenOff.closedOn());
+            assertEquals(0, writtenOff.outstandingPrincipal().compareTo(OUTSTANDING));
+            assertTrue(writtenOff.isClosed());
+            assertEquals(LoanStatus.ACTIVE, active.status(), "the account is immutable");
+        }
+
+        @Test
+        @DisplayName("a written-off loan refuses payments (BR-26)")
+        void writtenOffLoanRefusesPayment() {
+            final LoanAccount writtenOff = LoanAccount.active(LOAN, OUTSTANDING)
+                .writeOff(writtenOffOn);
+
+            final LoanClosedException thrown =
+                assertThrows(LoanClosedException.class, writtenOff::ensureAcceptsPayment);
+            assertEquals(LoanStatus.WRITTEN_OFF, thrown.status());
+        }
+
+        @Test
+        @DisplayName("a closed or already written-off loan cannot be written off")
+        void closedOrWrittenOffLoanRefused() {
+            assertThrows(LoanClosedException.class, () -> LoanAccount
+                .restore(LOAN, LoanStatus.CLOSED, Money.ZERO, CLOSED_ON).writeOff(writtenOffOn));
+            assertThrows(LoanClosedException.class, () -> LoanAccount
+                .restore(LOAN, LoanStatus.WRITTEN_OFF, OUTSTANDING, CLOSED_ON)
+                .writeOff(writtenOffOn));
+        }
+
+        @Test
+        @DisplayName("a write-off needs a date")
+        void writeOffNeedsDate() {
+            assertThrows(InvalidLoanAccountException.class,
+                () -> LoanAccount.active(LOAN, OUTSTANDING).writeOff(null));
+        }
+    }
 }

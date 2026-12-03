@@ -103,11 +103,7 @@ public final class TellerWebServer {
     }
 
     private void serve(final HttpExchange exchange) throws IOException {
-        final String method = exchange.getRequestMethod();
-        final Map<String, String> form = HttpMethod.named(method)
-            .filter(HttpMethod.POST::equals).isPresent() ? readForm(exchange) : Map.of();
-        final WebResponse answer =
-            routes.dispatch(new WebRequest(method, exchange.getRequestURI().getPath(), form));
+        final WebResponse answer = answer(exchange);
         final byte[] bytes = answer.html().getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set(CONTENT_TYPE, HTML);
         exchange.sendResponseHeaders(answer.status(), bytes.length);
@@ -116,6 +112,25 @@ public final class TellerWebServer {
         }
     }
 
+    private WebResponse answer(final HttpExchange exchange) throws IOException {
+        final String method = exchange.getRequestMethod();
+        final Map<String, String> form;
+        try {
+            form = HttpMethod.named(method)
+                .filter(HttpMethod.POST::equals).isPresent() ? readForm(exchange) : Map.of();
+        } catch (IllegalArgumentException malformedEscape) {
+            return new WebResponse(WebResponse.BAD_REQUEST, Html.page("Malformed form",
+                "<p>The form could not be read: it contains a malformed % escape.</p>"
+                    + Html.backLink()));
+        }
+        return routes.dispatch(new WebRequest(method, exchange.getRequestURI().getPath(), form));
+    }
+
+    /**
+     * Decodes an {@code application/x-www-form-urlencoded} body.
+     *
+     * @throws IllegalArgumentException if a field holds a malformed percent escape
+     */
     private static Map<String, String> readForm(final HttpExchange exchange) throws IOException {
         final String body = new String(exchange.getRequestBody().readAllBytes(),
             StandardCharsets.UTF_8);
