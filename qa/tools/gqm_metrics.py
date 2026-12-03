@@ -234,7 +234,7 @@ def load_xml(path):
 ACTIVITIES = (("static analysis", "Static analysis"), ("review pr", "PR review"),
               ("independent", "Independent code review"), ("repository", "SCM / CI review"),
               ("ci configuration", "SCM / CI review"), ("inspection", "Fagan inspection"),
-              ("test", "Test"), ("ci", "CI"))
+              ("metrics", "Metrics analysis"), ("test", "Test"), ("ci", "CI"))
 
 
 def activity(source):
@@ -243,6 +243,9 @@ def activity(source):
 
 
 def status(text):
+    """First word of a Status cell; "Fixed in part" is its own, unresolved, state."""
+    if re.match(r"fixed in part\b", text, re.I):
+        return "Fixed in part"
     word = re.match(r"[A-Za-z]+", text)
     return word.group(0).capitalize() if word else "Unknown"
 
@@ -309,7 +312,7 @@ def defect_metrics(text, index, as_of=None):
                 d["days"].append((did, days, sha))
             except (TypeError, ValueError, KeyError):
                 d["no_fix"].append(did)
-        elif st in ("Open", "Deferred") and as_of:
+        elif st in ("Open", "Deferred", "Fixed in part") and as_of:
             try:
                 d["ages"].append((as_of - datetime.date.fromisoformat(r["Date found"])).days)
             except (ValueError, KeyError):
@@ -327,12 +330,20 @@ def defect_metrics(text, index, as_of=None):
     d["majors"] = sum(d["major_by_act"].values())
     d["majors_with_capa"] = sum(1 for r in defects if r.get("Severity") == "Major"
                                 and r.get("CAPA ID", "-") not in ("", "-"))
-    d["capa"] = Counter(next((s for s in CAPA_STATES if r.get("Status", "").startswith(s)), "Other")
-                        for r in capas)
+    d["capa"] = Counter(capa_state(r.get("Status", "")) for r in capas)
     return d
 
 
 CAPA_STATES = ("Closed", "Corrective action verified", "Open")
+
+
+def capa_state(text):
+    """CAPA status from its cell: a reopened CAPA is open again, and a corrective action
+    verified only locally is not yet verified."""
+    lower = text.lower()
+    if "reopened" in lower or "verified locally" in lower:
+        return "Open"
+    return next((s for s in CAPA_STATES if text.startswith(s)), "Other")
 
 
 # ---------------------------------------------------------------- GitHub
@@ -356,7 +367,12 @@ def milestone_ends():
 
 def milestone(ts, ends):
     t = when(ts)
-    return next((name for name, end in ends if t <= end), f"M{len(ends) + 1}")
+    return next((name for name, end in ends if t <= end), after_last(ends))
+
+
+def after_last(ends):
+    """The window after the last tag: the milestone in progress, or none once every milestone is tagged."""
+    return f"M{len(ends) + 1}" if len(ends) < len(TAGS) else f"after {TAGS[-1]}"
 
 
 # ---------------------------------------------------------------- report
@@ -472,7 +488,7 @@ def build_report():
                   rows), ""]
 
     out += ["## M6 Defect status by severity", ""]
-    sts = ["Open", "Fixed", "Verified", "Deferred", "Rejected"]
+    sts = ["Open", "Fixed in part", "Fixed", "Verified", "Deferred", "Rejected"]
     rows = []
     for name, d in logs:
         for sev in ("Major", "Minor"):
@@ -481,7 +497,7 @@ def build_report():
 
     out += ["## M9 Days to fix, and age of unresolved defects", "",
             "Fixed or Verified: author date of the fix commit cited in the Status cell (the hash labelled fix or "
-            "green, else the first not labelled red) minus Date found. Open or Deferred: days from Date found to "
+            "green, else the first not labelled red) minus Date found. Open, Deferred or Fixed in part: days from Date found to "
             f"the log's date (`{BASE}` commit date for the tag; the collection date for the working tree).", ""]
     rows = []
     for name, d in logs:
@@ -493,7 +509,7 @@ def build_report():
                      ", ".join(d["no_fix"]) or "-",
                      len(ages), statistics.median(ages) if ages else NA, max(ages) if ages else NA])
     out += [table(["Log", "Fixed with a cited commit", "Median days to fix", "Max days to fix",
-                   "Fixed, no commit cited", "Open or deferred", "Median age (days)", "Max age (days)"], rows), ""]
+                   "Fixed, no commit cited", "Unresolved", "Median age (days)", "Max age (days)"], rows), ""]
     if dm_now and dm_now["days"]:
         out += ["Fix commits (working tree): " + ", ".join(f"{i} `{s}` ({n} d)" for i, n, s in dm_now["days"]) + ".",
                 ""]
@@ -585,7 +601,7 @@ def build_report():
                            for cs in hist.values()])
     out += [table(["Member"] + [f"Commits, {s}" for s in hist], rows), ""]
     if prs is not None:
-        windows = [name for name, _ in ends] + [f"M{len(ends) + 1}"]
+        windows = [name for name, _ in ends] + [after_last(ends)]
         authored, reviewed = defaultdict(Counter), defaultdict(Counter)
         for p in prs:
             a = member(p["author"]["login"])
@@ -614,8 +630,19 @@ def self_test():
     assert activity("Repository history review (SCM-01)") == "SCM / CI review"
     assert activity("Independent code review") == "Independent code review"
     assert activity("CI run 123") == "CI" and activity("Test") == "Test"
+    assert activity("Metrics analysis (GQM metric M12), Muhammad Ibrahim") == "Metrics analysis"
     assert status("Verified (`e3f585d`; CI run 1 passed)") == "Verified"
     assert status("Deferred: history is not rewritten") == "Deferred"
+    assert status("Fixed in part. SA-05: refactor `0e51f2f`") == "Fixed in part"
+    assert status("Fixed (`9db0657`, 9 to 1 finding)") == "Fixed"
+    assert capa_state("Closed for DEF-001 and DEF-002. Reopened 3 Dec for DEF-029") == "Open"
+    assert capa_state("Corrective action verified locally") == "Open"
+    assert capa_state("Corrective action verified (`c7640e5`)") == "Corrective action verified"
+    assert capa_state("Closed: verified") == "Closed" and capa_state("Withdrawn") == "Other"
+    ends = [("M1", when("2026-10-10T00:00:00Z")), ("M2", when("2026-11-22T00:00:00Z"))]
+    assert milestone("2026-12-01T00:00:00Z", ends) == "M3"
+    ends.append(("M3", when("2026-12-06T00:00:00Z")))
+    assert milestone("2026-12-07T00:00:00Z", ends) == f"after {TAGS[-1]}", "no M4 window after the last tag"
     assert fix_hash("Fixed (red `5541f0b`, fix `6d30af9`): blank lines") == "6d30af9"
     assert fix_hash("Fixed (red `5b758e9`, green `8401031`, test fix `2a64b0a`)") == "8401031"
     assert fix_hash("Fixed (`3b167bf`: `LockingPoster` innermost; red `16d8ea5`). pass at `4067d2f`") == "3b167bf"
@@ -632,14 +659,17 @@ def self_test():
            "|---|---|---|---|---|---|---|\n"
            "| DEF-001 | Review PR #8, X | 2026-11-21 | `TellerWebServer` | Major | Open | CAPA-001 |\n"
            "| DEF-002 | Static analysis (PMD) | 2026-11-21 | `CoreRepaymentPoster` | Major | Open | CAPA-002 |\n"
-           "| DEF-003 | Test | 2026-11-21 | docs | Minor | Rejected | - |\n\n"
+           "| DEF-003 | Test | 2026-11-21 | docs | Minor | Rejected | - |\n"
+           "| DEF-004 | Static analysis (PMD) | 2026-11-21 | docs | Minor | Fixed in part. `0e51f2f` | - |\n\n"
            "| CAPA ID | Defect(s) | Status |\n|---|---|---|\n| CAPA-001 | DEF-001 | Open |\n"
-           "| CAPA-002 | DEF-009 | Closed: verified |\n")
+           "| CAPA-002 | DEF-009 | Closed: verified |\n"
+           "| CAPA-003 | DEF-010 | Closed for DEF-010. Reopened 3 Dec |\n")
     d = defect_metrics(log, index, datetime.date(2026, 11, 25))
-    assert d["n"] == 3 and d["majors"] == 2 and d["majors_with_capa"] == 2 and d["ages"] == [4, 4]
-    assert d["by_act"] == Counter({"PR review": 1, "Static analysis": 1, "Test": 1})
-    assert d["by_mod"] == Counter({"web": 1, "ledger": 1, "process / docs": 1})
-    assert d["capa"] == Counter({"Open": 1, "Closed": 1})
+    assert d["n"] == 4 and d["majors"] == 2 and d["majors_with_capa"] == 2 and d["ages"] == [4, 4, 4]
+    assert d["days"] == [] and d["status"][("Minor", "Fixed in part")] == 1, "fixed in part stays unresolved"
+    assert d["by_act"] == Counter({"PR review": 1, "Static analysis": 2, "Test": 1})
+    assert d["by_mod"] == Counter({"web": 1, "ledger": 1, "process / docs": 2})
+    assert d["capa"] == Counter({"Open": 2, "Closed": 1})
     assert len(d["checks"]) == 1 and "DEF-002 cites CAPA-002" in d["checks"][0]
     xml = ('<report name="r"><package name="pk/edu/giki/microlend/ledger">'
            '<class name="pk/edu/giki/microlend/ledger/A"><method name="m">'
