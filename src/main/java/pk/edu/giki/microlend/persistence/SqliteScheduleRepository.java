@@ -101,8 +101,8 @@ public final class SqliteScheduleRepository implements ScheduleRepository {
         }
     }
 
-    private static void insertAll(final Connection connection, final LoanId loanId,
-                                  final Schedule schedule) throws SQLException {
+    static void insertAll(final Connection connection, final LoanId loanId,
+                          final Schedule schedule) throws SQLException {
         try (PreparedStatement insert = connection.prepareStatement(INSERT)) {
             for (Instalment instalment : schedule.instalments()) {
                 insert.setString(1, loanId.value());

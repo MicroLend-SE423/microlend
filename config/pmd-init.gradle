@@ -1,5 +1,6 @@
 // PMD for the M2 static analysis report (qa/static-analysis-report.md).
-// Applied from outside build.gradle so the CI build is unchanged at M2:
+// Applied from outside build.gradle, so a PMD finding never fails the build; CI runs it as a
+// report-only step from M3 (CAPA-002):
 //   .\gradlew.bat --init-script config/pmd-init.gradle pmdMain
 // Report only (ignoreFailures); findings are triaged by hand in the report.
 allprojects {
