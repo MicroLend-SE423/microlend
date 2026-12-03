@@ -1,6 +1,6 @@
 # MicroLend - Final Quality Audit and CAPA Closure
 
-**Milestone:** M3 (Week 13) · **SE431 M3 lead:** Hassan Khalid (rotation fixed in M1 SE423 section 2) · **Drafted by:** Muhammad Ibrahim (document lead, D-05)
+**Milestone:** M3 (Week 13) · **SE431 M3 lead:** Hassan Khalid (rotation fixed in M1 SE423 section 2) · **Drafted by:** Muhammad Ibrahim (document lead, D-06)
 **Status:** draft of 3 Dec 2026; findings and CAPA status are re-checked on the final build <!-- TODO(M3 final): build commit, date, auditor sign-off -->
 **Related records:** `qa/sqap.md` (section 8.4, audits), `qa/defect-log.md` (defects and CAPA),
 `qa/static-analysis-report.md`, `qa/inspections/`, `qa/scm-evidence.md`, `qa/test-execution-report.md`,

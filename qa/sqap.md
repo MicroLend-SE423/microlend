@@ -1,7 +1,7 @@
 # MicroLend - Software Quality Assurance Plan (IEEE 730-2014)
 
 **Milestone:** M3 (Week 13). Final version of the plan outlined at M1 (`docs/M1-SE431-Quality-Requirements-RTM-SQAP.md` section 3).
-**SE431 M3 lead for this plan:** Tughral Hussain, who reviews and defends it (4.1). **Document lead and integrator:** Muhammad Ibrahim, who drafts and signs off the M3 set (decision D-05, `docs/planning/team-decisions.md`).
+**SE431 M3 lead for this plan:** Tughral Hussain, who reviews and defends it (4.1). **Document lead and integrator:** Muhammad Ibrahim, who drafts and signs off the M3 set (decision D-06, `docs/planning/team-decisions.md`).
 **Version:** 1.0 draft, 2026-12-03, written against `develop` before the M3 code freeze. <!-- TODO(M3 final): re-check against the merged M3 build; give its commit and the m3-baseline commit -->
 
 ## 1. Purpose and scope
@@ -36,7 +36,7 @@ Sections 1 to 7 keep the Annex C numbering of the M1 outline, so earlier referen
 | Risk register | `qa/risk-register.md` | 6.5 |
 | GQM programme | `qa/gqm.md` | 6.2 |
 | Final audit | `qa/final-audit.md` | 8.4 |
-| Team decisions D-01 to D-05; M3 plan and interface contracts C-1 to C-4 | `docs/planning/team-decisions.md`, `docs/planning/m3-plan.md` | 4.5, 10.4 |
+| Team decisions D-01 to D-06; M3 plan and interface contracts C-1 to C-4 | `docs/planning/team-decisions.md`, `docs/planning/m3-plan.md` | 4.5, 10.4 |
 | AI usage logs, one per milestone | `qa/m1-ai-usage-log.md`, `qa/m2-ai-usage-log.md`, `qa/m3-ai-usage-log.md` | 5.2.3 |
 
 ## 2. Definitions and acronyms
@@ -96,7 +96,7 @@ Each member writes and defends the tests and record entries for their own module
 | M2 (planned, not followed) | Hassan Khalid: V&V plan, risk update | Tughral Hussain: test designs, RTM update | Muhammad Ibrahim: inspection and CAPA, static analysis, SCM evidence |
 | M3 | Tughral Hussain: this SQAP, final risk register | Muhammad Ibrahim: test execution and coverage report, RTM v3 | Hassan Khalid: GQM programme, final audit and CAPA closure |
 
-M2 deviated: with no lead assigned by 16 Nov, D-05 made Muhammad Ibrahim lead for every M2 record, owners writing and defending their module parts, and excluded M2 from the rotation. M3 returns to it, so Hassan Khalid never leads an SQAP, V&V or risk artifact, nor Tughral Hussain a requirements or test-design one (section 12). At M3 the document lead drafts the set; each rotation lead reviews and defends their artifacts.
+M2 deviated: with no lead assigned by 16 Nov, D-05 made Muhammad Ibrahim lead for every M2 record, owners writing and defending their module parts, and excluded M2 from the rotation. M3 returns to it (D-06), so Hassan Khalid never leads an SQAP, V&V or risk artifact, nor Tughral Hussain a requirements or test-design one (section 12). At M3 the document lead drafts the set; each rotation lead reviews and defends their artifacts.
 
 **Independence.** Three people cannot have an organisationally independent QA function. Substitutes, with their limits:
 
@@ -157,7 +157,7 @@ Milestones: M1 (Week 6, `m1-baseline` 10 Oct 2026); M2 (Week 10, submitted 22 No
 | Design | Pattern and layering checks in review; C-03 | Class views matched to RTM (7 Oct) | `ArchitectureTest` in every build | Deviations justified (SE423 M3) |
 | Construction | TDD trail; Checkstyle; PR review; static analysis | CI and Checkstyle from 4 Oct | 37 red/green pairs; 122 PMD findings triaged | PMD re-run; refactoring metrics (CAPA-003) |
 | Verification | Test design; inspection; coverage; fault injection; concurrency | Technique per requirement | 186 black-box cases; 6 white-box methods; INS-01 package | Cases executed; coverage gate; mutation testing |
-| Validation | Team decisions on ambiguous rules; demonstration | Thresholds confirmed 9 Oct | D-01 to D-05 | Demonstration with two injected failures |
+| Validation | Team decisions on ambiguous rules; demonstration | Thresholds confirmed 9 Oct | D-01 to D-06 | Demonstration with two injected failures |
 | Release | Baseline; SCM evidence; audit | `m1-baseline` | `m2-baseline`; SCM-01 to SCM-05 | `m3-baseline`; final audit |
 
 ## 5. Activities, outcomes and tasks
@@ -248,7 +248,7 @@ Every push and PR re-runs the full suite, Checkstyle and (from M3) the coverage 
 
 ### 6.6 Communications strategy
 
-Channels with a record: PR discussions, whose findings become DEF rows; the decision record (D-01 to D-05, each with a reopen condition, confirmed on 16 Nov 2026 by one member for the team while the other two were away); handoff notes (`docs/planning/m2-handoff-hassan.md`, `m2-handoff-ibrahim.md`, `m2-code-todo.md`); and at M3 `docs/planning/m3-plan.md` with issues #17 and #18. The weekly 15-minute invariant session planned at M1 left no record.
+Channels with a record: PR discussions, whose findings become DEF rows; the decision record (D-01 to D-06, each with a reopen condition, confirmed on 16 Nov 2026 by one member for the team while the other two were away); handoff notes (`docs/planning/m2-handoff-hassan.md`, `m2-handoff-ibrahim.md`, `m2-code-todo.md`); and at M3 `docs/planning/m3-plan.md` with issues #17 and #18. The weekly 15-minute invariant session planned at M1 left no record.
 
 ### 6.7 Non-conformance process: problem reporting and corrective action
 
@@ -392,7 +392,7 @@ M1 estimated 162 student-hours (M1 SE431 section 4). With no time log, actual ho
 
 | Category | M1 estimate (h) | What was done | Actual (h) |
 |---|---|---|---|
-| Prevention | 29 | Rules frozen, thresholds confirmed; C-01 gate from the first build; ruleset re-applied (CAPA-001); D-01 to D-05; contracts C-1 to C-4; 3 of 30 golden schedules, written with the code rather than before it | <!-- TODO(M3 final) --> |
+| Prevention | 29 | Rules frozen, thresholds confirmed; C-01 gate from the first build; ruleset re-applied (CAPA-001); D-01 to D-06; contracts C-1 to C-4; 3 of 30 golden schedules, written with the code rather than before it | <!-- TODO(M3 final) --> |
 | Appraisal | 98 | 492 tests at M2; six reviewed PRs and an independent review; six PMD runs; two SCM collections; inspection package (meeting not held, 12 planned hours unspent); mutation testing | <!-- TODO(M3 final) --> |
 | Internal failure | 25 | Rework before a baseline: 10 defects fixed at M2 (DEF-001 to DEF-003, DEF-009, DEF-010, DEF-012, DEF-018 to DEF-021); SCM-04, SCM-05 | <!-- TODO(M3 final) --> |
 | External failure | 10 | Escaped a baseline: unreviewed M1-period merges (DEF-006); the coverage gate that never ran (DEF-008, DEF-031) | <!-- TODO(M3 final): add grader findings, if any --> |

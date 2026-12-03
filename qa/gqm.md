@@ -1,6 +1,6 @@
 # MicroLend - GQM Measurement Programme
 
-**Milestone:** M3 (Week 13) · **SE431 M3 lead:** Hassan Khalid (rotation fixed in M1 SE423 section 2) · **Drafted by:** Muhammad Ibrahim (document lead, D-05)
+**Milestone:** M3 (Week 13) · **SE431 M3 lead:** Hassan Khalid (rotation fixed in M1 SE423 section 2) · **Drafted by:** Muhammad Ibrahim (document lead, D-06)
 **Status:** plan final; data and interpretation from the collector run of 3 Dec 2026 at `e8a80c2` (= `m2-baseline`; M3 work was still on open PRs #16 and #19 to #22) <!-- TODO(M3 final): refresh -->
 **Related records:** `qa/gqm-data.md` (generated data), `qa/tools/gqm_metrics.py` (collector),
 `qa/defect-log.md`, `qa/scm-evidence.md`, `qa/static-analysis-report.md`, `qa/vv-plan.md`,

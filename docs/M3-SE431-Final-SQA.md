@@ -2,7 +2,7 @@
 
 **Companion document:** `docs/M3-SE423-Final-System.md` (construction report for the same build).
 **Build verified:** <!-- TODO(M3 final): `main` at the `m3-baseline` commit, date, and the CI run on it -->
-**Leads (rotation fixed in the M1 SE423 document, section 2):** Tughral Hussain, final SQAP and risk register; Muhammad Ibrahim, test execution report and RTM, and document lead (D-05); Hassan Khalid, GQM programme and final audit with CAPA closure.
+**Leads (rotation fixed in the M1 SE423 document, section 2):** Tughral Hussain, final SQAP and risk register; Muhammad Ibrahim, test execution report and RTM, and document lead (D-06); Hassan Khalid, GQM programme and final audit with CAPA closure.
 **Repository:** github.com/MicroLend-SE423/microlend. Every artifact below is a file in `qa/`, and `docs/build-pdf.mjs` builds this PDF from those files, so the submitted text and the repository cannot drift apart.
 
 ## 1. Overview

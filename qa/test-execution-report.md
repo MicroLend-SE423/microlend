@@ -1,7 +1,7 @@
 # MicroLend - Final Test Execution and Coverage Report
 
 **Milestone:** M3 (Week 13) - SE431 final test execution and coverage report
-**SE431 M3 lead:** Muhammad Ibrahim (rotation fixed in M1 SE423 section 2; also document lead, D-05)
+**SE431 M3 lead:** Muhammad Ibrahim (rotation fixed in M1 SE423 section 2; also document lead, D-06)
 **Status:** template, to be completed from the final build at `m3-baseline`
 **Related records:** `qa/test-design/black-box.md` (EP and BVA cases), `qa/test-design/white-box.md`
 (basis paths), `qa/rtm.md` (requirement status), `qa/vv-plan.md` (entry and exit criteria),
