@@ -80,7 +80,7 @@ public final class LoanOriginationService {
             history.existingMonthlyInstalments(), history.activeLoans(), history.earlierLoans(),
             history.worstDaysPastDue(), history.priorWriteOff());
         return new LoanApplication(applicant, request.requestedAmount(), request.tenureMonths(),
-            request.disbursementDate(), new ProductBand(product.minAmount(), product.maxAmount(),
+            request.graceMonths(), request.disbursementDate(), new ProductBand(product.minAmount(), product.maxAmount(),
                 product.minTenureMonths(), product.maxTenureMonths()));
     }
 
