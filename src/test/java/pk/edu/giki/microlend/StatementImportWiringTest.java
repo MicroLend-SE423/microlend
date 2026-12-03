@@ -26,6 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
 import pk.edu.giki.microlend.ledger.InstalmentDue;
+import pk.edu.giki.microlend.ledger.importing.ImportAuditLine;
 import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.ledger.importing.InvalidStatementException;
 import pk.edu.giki.microlend.persistence.SqliteDatabase;
@@ -34,7 +35,8 @@ import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
 /**
  * The Adapter pattern in running code (I-04, FR-20, BR-25): a bank statement imported
  * through {@link CompositionRoot} reaches SQLite through the production import chain, with
- * the idempotency guard outermost.
+ * the idempotency guard outermost. Each import, completed or refused, records one audit
+ * line for its file (FR-31).
  */
 class StatementImportWiringTest {
 
@@ -136,5 +138,29 @@ class StatementImportWiringTest {
     void missingBank() {
         assertThrows(InvalidStatementException.class,
             () -> root.importStatement(null, new StringReader(""), "none.csv"));
+    }
+
+    @Test
+    @DisplayName("FR-31: each import records one audit line with the bank, the file and the result")
+    void eachImportRecordsOneAuditLine() throws IOException {
+        importHbl();
+        importHbl();
+
+        assertEquals(List.of(
+            new ImportAuditLine("HBL", "hbl-statement.csv", CLOCK.instant(),
+                "posted 2; duplicates refused: none"),
+            new ImportAuditLine("HBL", "hbl-statement.csv", CLOCK.instant(),
+                "posted 0; duplicates refused: HBL-7781, HBL-7782")),
+            root.importAudit());
+    }
+
+    @Test
+    @DisplayName("FR-31: a refused file records its audit line with the reason")
+    void refusedImportIsAudited() {
+        final InvalidStatementException refused = assertThrows(InvalidStatementException.class,
+            () -> root.importStatement("UBL", new StringReader(""), "ubl.csv"));
+
+        assertEquals(List.of(new ImportAuditLine("UBL", "ubl.csv", CLOCK.instant(),
+            "refused: " + refused.getMessage())), root.importAudit());
     }
 }
