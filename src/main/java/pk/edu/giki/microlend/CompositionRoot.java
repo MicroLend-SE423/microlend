@@ -141,7 +141,7 @@ public final class CompositionRoot {
      * selects the Adapter; the job and the chain never see a bank format. Each call, completed
      * or refused, adds one line for the file to {@link #importAudit()} (FR-31). A file refused
      * part-way (a row the poster refuses for a reason other than a duplicate) keeps the rows
-     * posted before it, which the ledger shows and a re-import refuses as duplicates.
+     * posted before it; its line says how many, and a re-import refuses them as duplicates.
      *
      * @param bank {@code HBL} or {@code MCB}
      * @param statement the statement text; the caller closes it
@@ -153,15 +153,18 @@ public final class CompositionRoot {
      */
     public ImportReport importStatement(final String bank, final Reader statement,
                                         final String sourceName) throws IOException {
+        StatementImportJob job = null;
         try {
-            final ImportReport report = new StatementImportJob(
-                StatementAdapters.open(bank, statement, sourceName), importPoster).run();
+            job = new StatementImportJob(StatementAdapters.open(bank, statement, sourceName),
+                importPoster);
+            final ImportReport report = job.run();
             importAudit.add(new ImportAuditLine(bank, sourceName, clock.instant(),
                 ImportAuditLine.completed(report)));
             return report;
         } catch (IOException | LoanDomainException refused) {
+            final int posted = job == null ? 0 : job.postedSoFar();
             importAudit.add(new ImportAuditLine(bank, sourceName, clock.instant(),
-                "refused: " + refused.getMessage()));
+                "refused after posting " + posted + ": " + refused.getMessage()));
             throw refused;
         }
     }
