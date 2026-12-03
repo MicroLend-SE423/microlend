@@ -53,6 +53,9 @@ public final class TellerWebServer {
     private final OperatorContext operator;
     private final HttpServer server;
     private final ExecutorService requestThreads = Executors.newFixedThreadPool(REQUEST_THREADS);
+    private final RouteTable addedPages = new RouteTable();
+    private static final java.util.Set<String> BUILT_IN_PATHS =
+        java.util.Set.of("/", "/repayments", "/end-of-day");
 
     /**
      * Creates the server; nothing listens until {@link #start()}.
@@ -75,6 +78,23 @@ public final class TellerWebServer {
             new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/", this::route);
         server.setExecutor(requestThreads);
+    }
+
+    /**
+     * Adds a page before the server starts (M3 contract C-1).
+     *
+     * @param method the method the page answers
+     * @param path the page's path
+     * @param page the page
+     * @return this server, so pages can be added one per line
+     * @throws IllegalArgumentException if the path is a built-in page or already has a page
+     */
+    public TellerWebServer route(final HttpMethod method, final String path, final PageHandler page) {
+        if (BUILT_IN_PATHS.contains(path)) {
+            throw new IllegalArgumentException(path + " is a built-in page");
+        }
+        addedPages.route(method, path, page);
+        return this;
     }
 
     /** Starts listening. */
@@ -112,7 +132,9 @@ public final class TellerWebServer {
         } else if ("/end-of-day".equals(path)) {
             endOfDay(exchange, method);
         } else {
-            respond(exchange, 404, page("Not found", "<p>No such page.</p>"));
+            final WebResponse answer = addedPages.dispatch(new WebRequest(method, path,
+                "POST".equals(method) ? readForm(exchange) : Map.of()));
+            respond(exchange, answer.status(), answer.html());
         }
     }
 
