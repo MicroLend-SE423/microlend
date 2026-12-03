@@ -131,7 +131,10 @@ class CoreRepaymentPosterTest {
 
         noRebate.post(cash("2210.00"));
 
-        for (final LedgerEntry line : ledger.entriesFor(LOAN)) {
+        final List<LedgerEntry> lines = ledger.entriesFor(LOAN);
+        assertTrue(lines.stream().anyMatch(line -> line.type() == EntryType.PAYMENT_RECEIVED),
+            "the payoff itself must have been posted: " + lines);
+        for (final LedgerEntry line : lines) {
             assertTrue(line.type() != EntryType.INTEREST_REBATE
                 && line.type() != EntryType.REBATE_REFUND_DUE, "" + line);
         }
