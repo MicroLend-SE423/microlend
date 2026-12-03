@@ -23,7 +23,7 @@ import java.util.List;
 public final class SchemaMigrator {
 
     /** The schema version this class produces. */
-    public static final int CURRENT_VERSION = 2;
+    public static final int CURRENT_VERSION = 3;
 
     /** Version 1 as first released; never edited, so old databases upgrade cleanly. */
     static final List<String> VERSION_1 = List.of(
@@ -105,7 +105,7 @@ public final class SchemaMigrator {
      * {@code payment_reference} holds the claimed (bank, reference) pairs (BR-25), so a
      * duplicate is refused across restarts; its primary key makes a claim atomic.
      */
-    private static final List<String> VERSION_2 = List.of(
+    static final List<String> VERSION_2 = List.of(
         "CREATE TABLE ledger_entry_v2 ("
             + " id INTEGER PRIMARY KEY,"
             + " loan_id TEXT NOT NULL REFERENCES loan (id),"
@@ -133,6 +133,42 @@ public final class SchemaMigrator {
             + " bank_reference TEXT NOT NULL,"
             + " PRIMARY KEY (source_bank, bank_reference))"
     );
+
+    /**
+     * Version 3 (contract C-4). Each loan keeps its own annual rate, the product's base rate
+     * plus the risk grade's spread (BR-09); loans opened before version 3 have none.
+     * {@code ledger_entry} is rebuilt, as in version 2, to add {@code DISBURSEMENT_PAYOUT},
+     * the credit leg that balances {@code PRINCIPAL_DISBURSEMENT} (BR-23).
+     */
+    private static final List<String> VERSION_3 = List.of(
+        "ALTER TABLE loan ADD COLUMN annual_rate_bp INTEGER"
+            + " CHECK (annual_rate_bp IS NULL OR annual_rate_bp >= 0)",
+        "CREATE TABLE ledger_entry_v3 ("
+            + " id INTEGER PRIMARY KEY,"
+            + " loan_id TEXT NOT NULL REFERENCES loan (id),"
+            + " entry_type TEXT NOT NULL CHECK (entry_type IN ('PRINCIPAL_DISBURSEMENT',"
+            + "   'DISBURSEMENT_PAYOUT', 'PENALTY_ACCRUAL', 'PENALTY_INCOME', 'PAYMENT_RECEIVED',"
+            + "   'PENALTY_REPAYMENT', 'FEE_REPAYMENT', 'INTEREST_REPAYMENT', 'PRINCIPAL_REPAYMENT',"
+            + "   'ADVANCE_CREDIT', 'INTEREST_REBATE', 'WRITE_OFF', 'REVERSAL')),"
+            + " debit INTEGER NOT NULL,"
+            + " credit INTEGER NOT NULL,"
+            + " posted_at TEXT NOT NULL,"
+            + " reverses_entry_id INTEGER REFERENCES ledger_entry_v3 (id),"
+            + " reason TEXT,"
+            + " CHECK (debit >= 0 AND credit >= 0),"
+            + " CHECK ((debit = 0) <> (credit = 0)),"
+            + " CHECK ((reverses_entry_id IS NULL) = (reason IS NULL)),"
+            + " CHECK (reverses_entry_id IS NULL OR entry_type = 'REVERSAL'))",
+        "INSERT INTO ledger_entry_v3 (id, loan_id, entry_type, debit, credit, posted_at,"
+            + " reverses_entry_id, reason) SELECT id, loan_id, entry_type, debit, credit,"
+            + " posted_at, reverses_entry_id, reason FROM ledger_entry ORDER BY id",
+        "DROP TABLE ledger_entry",
+        "ALTER TABLE ledger_entry_v3 RENAME TO ledger_entry",
+        "CREATE UNIQUE INDEX ledger_entry_reversed_once ON ledger_entry (reverses_entry_id)"
+    );
+
+    /** Every version in order; version {@code n} is at index {@code n - 1}. */
+    private static final List<List<String>> VERSIONS = List.of(VERSION_1, VERSION_2, VERSION_3);
 
     /**
      * Brings the database on this connection up to {@link #CURRENT_VERSION}.
@@ -169,13 +205,10 @@ public final class SchemaMigrator {
         final boolean autoCommit = connection.getAutoCommit();
         connection.setAutoCommit(false);
         try (Statement statement = connection.createStatement()) {
-            if (fromVersion < 1) {
-                for (final String ddl : VERSION_1) {
+            for (final List<String> version : VERSIONS.subList(fromVersion, CURRENT_VERSION)) {
+                for (final String ddl : version) {
                     statement.executeUpdate(ddl);
                 }
-            }
-            for (final String ddl : VERSION_2) {
-                statement.executeUpdate(ddl);
             }
             statement.executeUpdate("PRAGMA user_version = " + CURRENT_VERSION);
             connection.commit();
