@@ -24,9 +24,13 @@ import pk.edu.giki.microlend.common.Money;
  * no orphan line remains (QR-03, {@code PostingFaultInjectionTest}). The two
  * writes are still separate transactions.</p>
  *
- * <p>Not posted yet, because no rule or owning module defines them: money left
- * over after a payoff (the posting is refused instead) and the BR-22 rebate
- * line (reported in the result, pending the {@code products} implementation).</p>
+ * <p>When a payoff closes the loan with a non-zero BR-22 rebate, the posting
+ * also writes an {@link EntryType#INTEREST_REBATE} debit balanced by a
+ * {@link EntryType#REBATE_REFUND_DUE} credit: the unearned interest given up
+ * and owed back to the borrower. This assumes the payment collected that
+ * interest first, which the early-settlement quote (T-05) must do (decision
+ * D-03). Money left over after a payoff is not posted, because no rule says
+ * how it is returned; the posting is refused instead.</p>
  */
 public final class CoreRepaymentPoster implements RepaymentPoster {
 
