@@ -32,8 +32,9 @@ public final class Money implements Comparable<Money> {
     public static final Money ZERO = new Money(BigDecimal.ZERO.setScale(SCALE, ROUNDING));
 
     /**
-     * Digits allowed before the decimal point. A monetary column holds paisa in a
-     * 64-bit INTEGER (C-04), which fits any amount up to this many digits.
+     * Digits allowed before the decimal point. Every amount within this bound fits a
+     * monetary column, which holds paisa in a 64-bit INTEGER (C-04); the column could hold
+     * a few 17-digit amounts too, but no loan comes near either limit.
      */
     public static final int MAX_WHOLE_DIGITS = 16;
 
@@ -58,15 +59,17 @@ public final class Money implements Comparable<Money> {
         if (value == null) {
             throw new InvalidMoneyException("amount is required");
         }
-        if (value.scale() > SCALE) {
-            throw new InvalidMoneyException(
-                "amount carries more than " + SCALE + " decimal places: " + value.toPlainString());
-        }
-        // precision and scale read the exponent, so this check never expands the number;
-        // setScale below would, and for 1e10000000 that costs seconds (DEF-043).
-        if (value.precision() - value.scale() > MAX_WHOLE_DIGITS) {
+        // The size and scale checks read only precision() and scale(), never the digits, and
+        // their messages do not print the value: 1e10000000 rescaled costs seconds, and
+        // 1e-999999999 printed is 10^9 characters (DEF-043). long, because precision - scale
+        // overflows an int for 1e2147483647.
+        if ((long) value.precision() - value.scale() > MAX_WHOLE_DIGITS) {
             throw new InvalidMoneyException("amount has more than " + MAX_WHOLE_DIGITS
                 + " digits before the decimal point");
+        }
+        if (value.scale() > SCALE) {
+            throw new InvalidMoneyException("amount carries more than " + SCALE
+                + " decimal places (" + value.scale() + ")");
         }
         if (value.signum() < 0) {
             throw new InvalidMoneyException(
