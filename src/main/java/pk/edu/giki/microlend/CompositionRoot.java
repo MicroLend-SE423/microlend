@@ -125,9 +125,10 @@ public final class CompositionRoot {
         Objects.requireNonNull(database, "database is required");
         final ScheduleRepository schedules = new SqliteScheduleRepository(database);
         final ProductCatalogue catalogue = new SqliteProductCatalogue(database);
+        final SqliteLedgerRepository ledger = new SqliteLedgerRepository(database);
         return new CompositionRoot(database, Clock.systemUTC(),
-            new PenaltyOwingInstalmentsDueSource(new ScheduleInstalmentsDueSource(schedules),
-                new SqliteLedgerRepository(database)),
+            new PenaltyOwingInstalmentsDueSource(
+                new ScheduleInstalmentsDueSource(schedules, ledger), ledger),
             new ProductEarlySettlementRebate(catalogue, schedules), operator);
     }
 
