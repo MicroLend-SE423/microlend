@@ -40,7 +40,7 @@ programme for that build:
 |---|---|---|
 | Automated tests | <!-- TODO(M3 final) --> | 3 |
 | Line / branch / method coverage | <!-- TODO(M3 final) --> (60% branch gate enforced in CI since PR #21; it never ran before, DEF-031) | 3 |
-| Mutation testing (PIT) | <!-- TODO(M3 final) --> (at `4f8c364`: 701 mutants, 92% killed, test strength 95%) | 3, 4 |
+| Mutation testing (PIT) | At `c366a67`: 803 mutants, 740 killed (92%), 26 with no coverage, test strength 95% (M2 baseline `4f8c364`: 701 mutants, 92%) <!-- TODO(M3 final): PIT on the frozen build --> | 3, 4 |
 | Designed test cases executed | <!-- TODO(M3 final): black-box, basis paths, QR checks --> | 3 |
 | QR-01, end of day over 10,000 loans | Not met in CI on `develop` since PR #23 merged: three of four runs fail, with medians 22.2 s, 21.2 s and 21.0 s and the slowest over 25 s (runs 47279251899, 47340531617, 47344890783; DEF-051); the fourth passed at median 17.2 s, slowest 24.3 s (run 47279270206), with the same rise from one pass to the next. Passes on open PR #39 (index on `ledger_entry.loan_id`): median 12.4 s, slowest 13.2 s (run 47344882036) <!-- TODO(M3 final): PR #39 merged or not; qr-evidence run on the frozen develop commit --> | 3 |
 | QR-06, concurrent teller and end of day | 50 of 50 runs with no lost posting and no double accrual in the `qr-evidence` CI job on `develop` (run 47344890783) and on PR #39 (run 47344882036) <!-- TODO(M3 final): qr-evidence run on the frozen develop commit --> | 3 |
