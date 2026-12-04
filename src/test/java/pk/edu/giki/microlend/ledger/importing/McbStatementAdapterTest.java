@@ -66,6 +66,8 @@ class McbStatementAdapterTest {
         "MCB-2,06/10/2026,amount not a number,LN-1,12x4",
         "MCB-2,06/10/2026,amount below one paisa,LN-1,10.005",
         "MCB-2,06/10/2026,amount with a huge exponent (DEF-043),LN-1,1e10000000",
+        "MCB-2,06/10/2026,amount with a tiny exponent (DEF-043),LN-1,1e-999999999",
+        "MCB-2,06/10/2026,amount with an exponent past int (DEF-043),LN-1,1e2147483647",
         "MCB-2,06/10/2026,zero amount,LN-1,0.00",
         "MCB-2,31/02/2026,no such date,LN-1,500.00",
         "MCB-2,2026-10-06,wrong date format,LN-1,500.00",
