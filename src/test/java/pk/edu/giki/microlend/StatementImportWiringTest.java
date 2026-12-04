@@ -2,6 +2,7 @@ package pk.edu.giki.microlend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -117,5 +118,23 @@ class StatementImportWiringTest {
     void unknownBank() {
         assertThrows(InvalidStatementException.class,
             () -> root.importStatement("UBL", new StringReader(""), "ubl.csv"));
+    }
+
+    @Test
+    @DisplayName("the refusal names the file and the banks that are supported")
+    void unknownBankMessageListsSupportedBanks() {
+        final InvalidStatementException refused = assertThrows(InvalidStatementException.class,
+            () -> root.importStatement("UBL", new StringReader(""), "ubl.csv"));
+
+        assertTrue(refused.getMessage().contains("ubl.csv"));
+        assertTrue(refused.getMessage().contains("no statement adapter for bank 'UBL';"
+            + " expected HBL or MCB"));
+    }
+
+    @Test
+    @DisplayName("a missing bank name is refused the same way, not with a null pointer")
+    void missingBank() {
+        assertThrows(InvalidStatementException.class,
+            () -> root.importStatement(null, new StringReader(""), "none.csv"));
     }
 }
