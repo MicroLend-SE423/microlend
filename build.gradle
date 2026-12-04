@@ -46,11 +46,29 @@ application {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'qr-evidence'   // minutes long: run by qrEvidence, not by build
+    }
     testLogging {
         events 'passed', 'skipped', 'failed'
     }
     finalizedBy jacocoTestReport
+}
+
+// QR-01 (end of day over 10,000 loans) and QR-06 (the concurrent test, 50 runs). On demand
+// and in the qr-evidence CI job, not in `build`. Timings are printed to the test output.
+tasks.register('qrEvidence', Test) {
+    group = 'verification'
+    description = 'Runs the QR-01 performance test and the QR-06 50-run concurrency job.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'qr-evidence'
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -101,7 +119,8 @@ pitest {
     targetClasses = ['pk.edu.giki.microlend.*']
     excludedTestClasses = ['pk.edu.giki.microlend.ConcurrentTellerAndEndOfDayTest',
                            'pk.edu.giki.microlend.EndOfDayFaultInjectionTest',
-                           'pk.edu.giki.microlend.ArchitectureTest']
+                           'pk.edu.giki.microlend.ArchitectureTest',
+                           'pk.edu.giki.microlend.EndOfDayPerformanceTest']
     threads = 4
     outputFormats = ['XML', 'HTML']
     timestampedReports = false

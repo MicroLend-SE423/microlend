@@ -22,6 +22,9 @@ public record WebResponse(int status, String html) {
     /** The page exists but does not accept this method. */
     public static final int METHOD_NOT_ALLOWED = 405;
 
+    /** The request body is larger than any form of this interface (DEF-014). */
+    public static final int PAYLOAD_TOO_LARGE = 413;
+
     /** The request conflicts with the loan's state, such as a closed loan or a duplicate. */
     public static final int CONFLICT = 409;
 

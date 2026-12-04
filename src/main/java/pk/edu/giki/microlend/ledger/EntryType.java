@@ -48,8 +48,14 @@ public enum EntryType {
     /** Overpayment held against future instalments (BR-21). */
     ADVANCE_CREDIT,
 
-    /** Interest rebated on early settlement (BR-22). */
+    /** Interest rebated on early settlement (BR-22): the debit leg, interest given up. */
     INTEREST_REBATE,
+
+    /**
+     * The rebate owed back to the borrower: the credit leg that balances
+     * {@link #INTEREST_REBATE} (BR-22, BR-23, DEF-013, schema version 5).
+     */
+    REBATE_REFUND_DUE,
 
     /** Outstanding principal moved to the write-off account (BR-32): the debit leg. */
     WRITE_OFF,

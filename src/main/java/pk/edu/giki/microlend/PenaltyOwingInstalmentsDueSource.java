@@ -17,10 +17,16 @@ import pk.edu.giki.microlend.ledger.LedgerReader;
  * allocation waterfall clears it before fees, interest and principal (BR-18, FR-13).
  *
  * <p>A Decorator over another {@link InstalmentsDueSource}: the instalments come from the
- * wrapped source unchanged, and the loan's unpaid penalty is put on the oldest of them.
- * Penalty is accrued per loan, not per instalment (BR-27), so the oldest instalment is where the
- * waterfall meets it first. The unpaid amount is read from the ledger: penalty accruals less
- * penalty repayments, each net of its reversals (BR-24).</p>
+ * wrapped source unchanged, and the loan's unpaid penalty is put on the first of them, the
+ * oldest: {@link ScheduleInstalmentsDueSource} lists instalments in due-date order. Penalty is
+ * accrued per loan, not per instalment (BR-27), so the oldest instalment is where the waterfall
+ * meets it first. The unpaid amount is read from the ledger: penalty accruals less penalty
+ * repayments, each net of its reversals (BR-24).</p>
+ *
+ * <p>When the wrapped source lists nothing, the penalty is not offered. Today that cannot
+ * strand a penalty: the source lists every instalment that has fallen due (D-02), and penalty
+ * accrues only after one has. A source that drops paid instalments (T-01) would need a place
+ * for penalty accrued after the last one was paid.</p>
  */
 public final class PenaltyOwingInstalmentsDueSource implements InstalmentsDueSource {
 
