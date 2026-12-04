@@ -98,8 +98,32 @@ public abstract class LoanProduct {
      */
     public final Schedule generateSchedule(final Money principal, final int tenureMonths,
                                            final LocalDate disbursement, final int graceMonths) {
+        return generateSchedule(principal, tenureMonths, disbursement, graceMonths, annualRateBp);
+    }
+
+    /**
+     * Generates the repayment schedule at the loan's own rate (contract C-3, DEF-025): the
+     * product's base rate plus the risk-grade spread (BR-09), as stored with the loan. The
+     * product's band and the calculator from the factory method apply as for the base rate.
+     *
+     * @param principal the amount lent, within this product's band
+     * @param tenureMonths the number of monthly instalments, within this product's band
+     * @param disbursement the date the loan is disbursed
+     * @param graceMonths the grace period in months, 0 to 3
+     * @param loanRateBp the loan's yearly rate in basis points, zero or more
+     * @return the schedule: exactly {@code tenureMonths} instalments that add up to the
+     *     principal plus the total interest at {@code loanRateBp} (BR-14, BR-16)
+     * @throws InvalidScheduleException if the amount, tenure, date or rate is not acceptable
+     * @throws InvalidGracePeriodException if the grace period is outside 0 to 3 months
+     */
+    public final Schedule generateSchedule(final Money principal, final int tenureMonths,
+                                           final LocalDate disbursement, final int graceMonths,
+                                           final int loanRateBp) {
         validate(principal, tenureMonths, disbursement);
-        final BigDecimal rate = ratePercent();
+        if (loanRateBp < 0) {
+            throw new InvalidScheduleException("the loan rate may not be negative: " + loanRateBp);
+        }
+        final BigDecimal rate = BigDecimal.valueOf(loanRateBp, 2);
         final Money graceInterest = grace.accruedInterest(principal, rate, graceMonths);
         final InterestCalculator calculator = createInterestCalculator();
         return assembler.assemble(principal,
@@ -179,10 +203,6 @@ public abstract class LoanProduct {
      */
     public int maxTenureMonths() {
         return maxTenureMonths;
-    }
-
-    private BigDecimal ratePercent() {
-        return BigDecimal.valueOf(annualRateBp, 2);
     }
 
     private void validate(final Money principal, final int tenureMonths, final LocalDate disbursement) {
