@@ -50,6 +50,32 @@ class LoanProductTest {
         assertEquals(LocalDate.of(2027, 4, 15), schedule.instalments().get(2).dueDate());
     }
 
+    /**
+     * Contract C-3 (DEF-025): the schedule is built at the loan's own rate, the product's
+     * base rate plus the risk-grade spread (BR-09), not always at the base rate.
+     */
+    @Test
+    @DisplayName("C-3: grade C on an 18% product is scheduled at 21% (DEF-025)")
+    void scheduleAtTheLoansOwnRate() {
+        final LoanProduct flat18 = new FlatRateProduct("FLAT-18", 1800, money("1000.00"),
+            money("500000.00"), 1, 36);
+
+        final Schedule atBase = flat18.generateSchedule(money("100000.00"), 12, DISBURSED, 0);
+        final Schedule gradeC = flat18.generateSchedule(money("100000.00"), 12, DISBURSED, 0, 2100);
+
+        assertEquals(money("18000.00"), atBase.totalInterest());
+        assertEquals(money("21000.00"), gradeC.totalInterest());
+        assertEquals(money("1750.00"), gradeC.instalments().get(0).interest());
+        assertEquals(money("100000.00"), gradeC.totalPrincipal());
+    }
+
+    @Test
+    @DisplayName("C-3: a negative loan rate is refused")
+    void negativeLoanRateIsRefused() {
+        assertThrows(InvalidScheduleException.class,
+            () -> flat().generateSchedule(money("12000.00"), 3, DISBURSED, 0, -1));
+    }
+
     @Test
     @DisplayName("reducing-balance: 1,200.00 at 12% over 2 months (TC-PRD-01.2)")
     void reducingBalanceSchedule() {

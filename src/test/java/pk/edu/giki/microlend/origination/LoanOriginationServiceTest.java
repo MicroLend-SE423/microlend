@@ -95,6 +95,18 @@ class LoanOriginationServiceTest {
     }
 
     @Test
+    @DisplayName("C-3, DEF-025: the schedule is built at the graded rate stored with the loan")
+    void scheduleUsesTheGradedRate() {
+        final OpenedLoan loan = service(BorrowerHistory.none()).originate(request("100000.00", 0))
+            .loan().orElseThrow();
+
+        // Grade B: 80,000.00 at 18.00% + 1.50% = 19.50% flat over 12 months.
+        assertEquals(BASE_RATE_BP + 150, loan.annualRateBp());
+        assertEquals(money("15600.00"), loan.schedule().totalInterest());
+        assertEquals(money("1300.00"), loan.schedule().instalments().get(0).interest());
+    }
+
+    @Test
     @DisplayName("a repeat borrower with a clean record is graded A: the full amount at base rate")
     void repeatBorrowerIsGradeA() {
         final BorrowerHistory history = new BorrowerHistory(Money.ZERO, 0, 1, 10, false);
