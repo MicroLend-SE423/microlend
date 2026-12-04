@@ -58,4 +58,17 @@ class FlatRateCalculatorTest extends InterestCalculatorContract {
         assertEquals(List.of(money("3333.33"), money("3333.33"), money("3333.34")),
             calculator.principalSchedule(money("10000.00"), new BigDecimal("12.00"), 3));
     }
+
+    @Test
+    @DisplayName("very low rate does not overshoot total interest: 1 bp on 1,000.00 over 36 months charges 0.30 (DEF-027, BR-14)")
+    void veryLowRateDoesNotOvershootTotal() {
+        final List<Money> schedule =
+            calculator.interestSchedule(money("1000.00"), new BigDecimal("0.01"), 36);
+        Money total = Money.ZERO;
+        for (final Money instalmentInterest : schedule) {
+            total = total.plus(instalmentInterest);
+        }
+        assertEquals(36, schedule.size());
+        assertEquals(money("0.30"), total);
+    }
 }
