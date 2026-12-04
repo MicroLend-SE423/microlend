@@ -28,8 +28,9 @@ public final class SqliteScheduleRepository implements ScheduleRepository {
     private static final String COUNT = "SELECT COUNT(*) FROM instalment WHERE loan_id = ?";
     private static final String INSERT = "INSERT INTO instalment (loan_id, sequence, due_date,"
         + " principal, interest) VALUES (?, ?, ?, ?, ?)";
-    private static final String SELECT = "SELECT sequence, due_date, principal, interest"
-        + " FROM instalment WHERE loan_id = ? ORDER BY sequence";
+    private static final String SELECT = "SELECT i.sequence, i.due_date, i.principal, i.interest,"
+        + " l.disbursed_on FROM instalment i JOIN loan l ON l.id = i.loan_id"
+        + " WHERE i.loan_id = ? ORDER BY i.sequence";
 
     private final SqliteDatabase database;
 
@@ -76,15 +77,20 @@ public final class SqliteScheduleRepository implements ScheduleRepository {
              PreparedStatement select = connection.prepareStatement(SELECT)) {
             select.setString(1, loanId.value());
             final List<Instalment> instalments = new ArrayList<>();
+            LocalDate disbursedOn = null;
             try (ResultSet rows = select.executeQuery()) {
                 while (rows.next()) {
+                    if (disbursedOn == null) {
+                        disbursedOn = LocalDate.parse(rows.getString("disbursed_on"));
+                    }
                     instalments.add(new Instalment(rows.getInt("sequence"),
                         LocalDate.parse(rows.getString("due_date")),
                         Paisa.toMoney(rows.getLong("principal")),
                         Paisa.toMoney(rows.getLong("interest"))));
                 }
             }
-            return instalments.isEmpty() ? Optional.empty() : Optional.of(new Schedule(instalments));
+            return instalments.isEmpty() ? Optional.empty()
+                : Optional.of(new Schedule(instalments, disbursedOn));
         } catch (SQLException e) {
             throw new PersistenceException("could not read the schedule of loan " + loanId, e);
         }

@@ -130,11 +130,12 @@ public abstract class LoanProduct {
         final BigDecimal rate = BigDecimal.valueOf(loanRateBp, 2);
         final Money graceInterest = grace.accruedInterest(principal, rate, graceMonths);
         final InterestCalculator calculator = createInterestCalculator();
-        return assembler.assemble(principal,
+        final Schedule assembled = assembler.assemble(principal,
             dueDates.dueDates(disbursement, 1 + graceMonths, tenureMonths),
             calculator.principalSchedule(principal, rate, tenureMonths),
             calculator.interestSchedule(principal, rate, tenureMonths),
             graceInterest);
+        return new Schedule(assembled.instalments(), disbursement);
     }
 
     /**
