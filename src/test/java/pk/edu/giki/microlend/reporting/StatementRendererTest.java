@@ -5,19 +5,29 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
+import pk.edu.giki.microlend.ledger.CoreRepaymentPoster;
 import pk.edu.giki.microlend.ledger.EntryType;
+import pk.edu.giki.microlend.ledger.InstalmentDue;
 import pk.edu.giki.microlend.ledger.LedgerEntry;
 import pk.edu.giki.microlend.ledger.LedgerReader;
+import pk.edu.giki.microlend.ledger.LedgerWriter;
+import pk.edu.giki.microlend.ledger.LoanAccount;
+import pk.edu.giki.microlend.ledger.LoanRepository;
+import pk.edu.giki.microlend.ledger.RepaymentAllocator;
+import pk.edu.giki.microlend.ledger.RepaymentCommand;
+import pk.edu.giki.microlend.ledger.SettlementPolicy;
 
 /**
  * Tests for {@link StatementRenderer} (BR-35, FR-28, TC-REP-01): every ledger entry in the date
@@ -188,5 +198,55 @@ class StatementRendererTest {
         assertThrows(NullPointerException.class, () -> renderer.render(null, FROM, TO));
         assertThrows(NullPointerException.class, () -> renderer.render(LOAN, null, TO));
         assertThrows(NullPointerException.class, () -> renderer.render(LOAN, FROM, null));
+    }
+
+    @Test
+    @DisplayName("balanced postings written through CoreRepaymentPoster produce customer-facing running balances (DEF-028, CAPA-011)")
+    void balancedPostingsShowCustomerBalance() {
+        final LedgerWriter writer = new LedgerWriter() {
+            @Override
+            public void append(final LedgerEntry entry) {
+                ledger.add(entry);
+            }
+
+            @Override
+            public void appendAll(final List<LedgerEntry> entries) {
+                ledger.addAll(entries);
+            }
+        };
+        final LoanAccount[] stored = {LoanAccount.active(LOAN, money("10000.00"))};
+        final LoanRepository loans = new LoanRepository() {
+            @Override
+            public Optional<LoanAccount> findById(final LoanId id) {
+                return id.equals(LOAN) ? Optional.of(stored[0]) : Optional.empty();
+            }
+
+            @Override
+            public void save(final LoanAccount account) {
+                stored[0] = account;
+            }
+        };
+        final CoreRepaymentPoster poster = new CoreRepaymentPoster(
+            new RepaymentAllocator(),
+            new SettlementPolicy((id, date) -> Money.ZERO),
+            loans,
+            (id, date) -> List.of(new InstalmentDue(1, LocalDate.of(2027, 3, 1),
+                money("50.00"), Money.ZERO, Money.ZERO, money("1000.00"))),
+            writer,
+            Clock.fixed(noonOn(3, 12), ZoneOffset.UTC));
+
+        // Balanced disbursement pair on 9 Mar, balanced penalty pair on 10 Mar, repayment on 12 Mar.
+        writer.appendAll(List.of(
+            LedgerEntry.debit(LOAN, EntryType.PRINCIPAL_DISBURSEMENT, money("10000.00"), noonOn(3, 9)),
+            LedgerEntry.credit(LOAN, EntryType.DISBURSEMENT_PAYOUT, money("10000.00"), noonOn(3, 9))));
+        writer.appendAll(List.of(
+            LedgerEntry.debit(LOAN, EntryType.PENALTY_ACCRUAL, money("50.00"), noonOn(3, 10)),
+            LedgerEntry.credit(LOAN, EntryType.PENALTY_INCOME, money("50.00"), noonOn(3, 10))));
+        poster.post(RepaymentCommand.cash(LOAN, money("150.00"), LocalDate.of(2027, 3, 12)));
+
+        final Statement statement =
+            renderer.render(LOAN, LocalDate.of(2027, 3, 10), LocalDate.of(2027, 3, 15));
+        assertEquals(new Balance(money("10000.00"), BalanceSide.DEBIT), statement.openingBalance());
+        assertEquals(new Balance(money("9900.00"), BalanceSide.DEBIT), statement.closingBalance());
     }
 }
