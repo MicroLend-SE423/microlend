@@ -129,6 +129,33 @@ class NewLoanPagesTest {
         assertEquals(List.of(), loanRow());
     }
 
+    /**
+     * Review of #35: {@code LocalDate.parse} accepts a signed year of more than four digits,
+     * so the date parses, and adding the tenure to it then throws {@code DateTimeException}
+     * (not a parse exception), which reached the server and dropped the connection.
+     */
+    @Test
+    @DisplayName("a disbursement date in year 999999999 is 400 and records nothing")
+    void yearOutOfRangeIs400() throws SQLException {
+        final Map<String, String> farFuture = form("1990-01-15", "FLAT-18", "100000.00");
+        farFuture.put(OpenLoanPage.DISBURSEMENT_DATE, "+999999999-12-01");
+
+        assertEquals(WebResponse.BAD_REQUEST, post(farFuture).status());
+        assertEquals(List.of(), loanRow());
+    }
+
+    @Test
+    @DisplayName("a storage failure is 503 and the page still answers")
+    void storageFailureIs503() throws SQLException {
+        try (Connection connection = database.connect();
+             Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE loan RENAME TO loan_unavailable");
+        }
+
+        assertEquals(WebResponse.UNAVAILABLE,
+            post(form("1990-01-15", "FLAT-18", "100000.00")).status());
+    }
+
     @Test
     @DisplayName("an unknown product is 400 and records nothing")
     void unknownProductIs400() throws SQLException {
