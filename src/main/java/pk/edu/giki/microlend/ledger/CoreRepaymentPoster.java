@@ -26,9 +26,13 @@ import pk.edu.giki.microlend.common.Money;
  * {@code BEGIN IMMEDIATE} transaction supplied by {@link TransactionalPoster}
  * (DEF-022), so a failure rolls everything back; this class does not open it.</p>
  *
- * <p>Not posted yet, because no rule or owning module defines them: money left
- * over after a payoff (the posting is refused instead) and the BR-22 rebate
- * line (reported in the result, pending the {@code products} implementation).</p>
+ * <p>When a payoff closes the loan with a non-zero BR-22 rebate, the posting
+ * also writes an {@link EntryType#INTEREST_REBATE} debit balanced by a
+ * {@link EntryType#REBATE_REFUND_DUE} credit: the unearned interest given up
+ * and owed back to the borrower. This assumes the payment collected that
+ * interest first, which the early-settlement quote (T-05) must do (decision
+ * D-03). Money left over after a payoff is not posted, because no rule says
+ * how it is returned; the posting is refused instead.</p>
  */
 public final class CoreRepaymentPoster implements RepaymentPoster {
 
@@ -124,6 +128,11 @@ public final class CoreRepaymentPoster implements RepaymentPoster {
         addCredit(lines, loanId, EntryType.INTEREST_REPAYMENT, tiers.toInterest(), now);
         addCredit(lines, loanId, EntryType.PRINCIPAL_REPAYMENT, tiers.toPrincipal(), now);
         addCredit(lines, loanId, EntryType.ADVANCE_CREDIT, outcome.advanceCredit(), now);
+        if (!outcome.rebate().isZero()) {
+            // BR-22 on payoff: the interest given up, and the same amount owed back.
+            lines.add(LedgerEntry.debit(loanId, EntryType.INTEREST_REBATE, outcome.rebate(), now));
+            lines.add(LedgerEntry.credit(loanId, EntryType.REBATE_REFUND_DUE, outcome.rebate(), now));
+        }
         return lines;
     }
 
