@@ -42,8 +42,8 @@ programme for that build:
 | Line / branch / method coverage | <!-- TODO(M3 final) --> (60% branch gate enforced in CI since PR #21; it never ran before, DEF-031) | 3 |
 | Mutation testing (PIT) | <!-- TODO(M3 final) --> (at `4f8c364`: 701 mutants, 92% killed, test strength 95%) | 3, 4 |
 | Designed test cases executed | <!-- TODO(M3 final): black-box, basis paths, QR checks --> | 3 |
-| QR-01, end of day over 10,000 loans | On open PR #23, local runs: median 19.3 s, slowest 23.2 s, no failed task, after the DEF-033 fix (first run: 45.4 s, 9 tasks refused) <!-- TODO(M3 final): PR #23 merged or not; CI runner figure --> | 3 |
-| QR-06, concurrent teller and end of day | On open PR #23, local: 50 of 50 runs with no lost posting and no double accrual; one run per build on `develop` <!-- TODO(M3 final): PR #23 merged or not; CI run --> | 3 |
+| QR-01, end of day over 10,000 loans | Not met in CI on `develop` since PR #23 merged: medians 22.2 s, 21.2 s and 21.0 s, slowest over 25 s each time (runs 47279251899, 47340531617, 47344890783; DEF-051). Passes on open PR #39 (index on `ledger_entry.loan_id`): median 12.4 s, slowest 13.2 s (run 47344882036) <!-- TODO(M3 final): PR #39 merged or not; qr-evidence run on the frozen develop commit --> | 3 |
+| QR-06, concurrent teller and end of day | 50 of 50 runs with no lost posting and no double accrual in the `qr-evidence` CI job on `develop` (run 47344890783) and on PR #39 (run 47344882036) <!-- TODO(M3 final): qr-evidence run on the frozen develop commit --> | 3 |
 | Defects / CAPA | <!-- TODO(M3 final): totals, closed, retained --> | 6, 7 |
 | Risks | 13 risks re-scored with effectiveness verdicts; R3 (inspection) materialised; new R13 (quality gates that did not run) | 5 |
 | Requirements verified | <!-- TODO(M3 final): from RTM v3 --> | 8 |
@@ -54,7 +54,7 @@ programme for that build:
 ```powershell
 .\gradlew.bat clean build coverageGate                # tests, Checkstyle, JaCoCo, 60% branch gate
 .\gradlew.bat pitest                                  # mutation testing
-.\gradlew.bat qrEvidence                              # QR-01 at 10,000 loans and QR-06 50 runs (PR #23, open)
+.\gradlew.bat qrEvidence                              # QR-01 at 10,000 loans and QR-06 50 runs (PR #23)
 .\gradlew.bat --init-script config/pmd-init.gradle pmdMain
 python qa\tools\test_execution_report.py              # writes qa\test-execution-report-data.md
 python qa\tools\gqm_metrics.py                        # writes qa\gqm-data.md
