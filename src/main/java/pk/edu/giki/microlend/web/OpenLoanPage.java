@@ -1,20 +1,19 @@
 package pk.edu.giki.microlend.web;
 
 import java.math.BigDecimal;
+import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import pk.edu.giki.microlend.common.LoanDomainException;
 import pk.edu.giki.microlend.common.Money;
 import pk.edu.giki.microlend.origination.Borrower;
-import pk.edu.giki.microlend.origination.InvalidLoanApplicationException;
 import pk.edu.giki.microlend.origination.LoanOriginationService;
 import pk.edu.giki.microlend.origination.NewLoanRequest;
 import pk.edu.giki.microlend.origination.OpenedLoan;
 import pk.edu.giki.microlend.origination.OriginationOutcome;
+import pk.edu.giki.microlend.persistence.PersistenceException;
 import pk.edu.giki.microlend.products.Instalment;
-import pk.edu.giki.microlend.products.InvalidScheduleException;
 
 /**
  * {@code POST /loans}: evaluates a new-loan application and, if it is approved, opens the
@@ -55,11 +54,12 @@ public final class OpenLoanPage implements PageHandler {
         final OriginationOutcome outcome;
         try {
             outcome = origination.originate(application(request));
-        } catch (NumberFormatException | DateTimeParseException
-                 | InvalidLoanApplicationException | InvalidScheduleException invalid) {
-            return answer(WebResponse.BAD_REQUEST, "Invalid input: " + invalid.getMessage());
-        } catch (LoanDomainException failed) {
+        } catch (PersistenceException failed) {
             return answer(WebResponse.UNAVAILABLE, failed.getMessage());
+        } catch (NumberFormatException | DateTimeException | LoanDomainException invalid) {
+            // DateTimeException, not only its parse subclass: a year such as +999999999
+            // parses, and adding the tenure to it then throws.
+            return answer(WebResponse.BAD_REQUEST, "Invalid input: " + invalid.getMessage());
         }
         if (!outcome.isApproved()) {
             return answer(WebResponse.UNPROCESSABLE,
