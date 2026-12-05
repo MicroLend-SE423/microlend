@@ -217,6 +217,10 @@ needed again. <!-- TODO(M3 final): the same counts at the freeze -->
 
 GitHub holds exactly the two baseline tags so far (`git ls-remote --tags origin`).
 
+M3 schedule change (Sat 5 Dec, 19:30 PKT, team lead's decision, recorded in `docs/planning/m3-plan.md`): no PR
+was reviewed on Sat 5 Dec, so the merge deadline moved from Sat 23:59 to Sun 6 Dec 12:00. The Sat 18:00 code
+freeze stands: only work on an open PR by then may merge.
+
 ### 3.6 A controlled exception: one force push to `develop`
 
 On 21 Nov 2026 the team lead approved one rewrite of `develop`'s published history to remove
