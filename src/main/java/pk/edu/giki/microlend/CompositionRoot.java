@@ -53,12 +53,16 @@ import pk.edu.giki.microlend.products.ScheduleRepository;
  * {@link CoreRepaymentPoster}:</p>
  * <ul>
  *   <li>import chain: {@code IdempotencyGuardPoster -> TimingPoster -> LockingPoster
- *       -> Core}; the guard is outermost so a duplicate is refused before anything is
+ *       -> TransactionalPoster -> Core}; the guard is outermost so a duplicate is refused before anything is
  *       timed or posted, and its claimed pairs are kept in SQLite so a duplicate is
  *       refused across restarts;</li>
  *   <li>teller chain: {@code AuditLoggingPoster -> TimingPoster -> LockingPoster
- *       -> Core}.</li>
+ *       -> TransactionalPoster -> Core}.</li>
  * </ul>
+ *
+ * <p>{@link TransactionalPoster} runs each posting's read, allocation and save in one
+ * {@code BEGIN IMMEDIATE} transaction, so a posting from another process cannot interleave
+ * (DEF-022).</p>
  *
  * <p>The {@link EndOfDayEngine} shares one {@link LockRegistry} with both chains, so a
  * posting and the engine's work on the same loan never interleave (M1 section 3.6).</p>
