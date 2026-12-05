@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for {@link Money}.
@@ -34,6 +36,37 @@ class MoneyTest {
         void rejectsExcessiveScale() {
             assertThrows(InvalidMoneyException.class,
                 () -> Money.of(new BigDecimal("10.005")));
+        }
+
+        /**
+         * DEF-043. A monetary column holds paisa in a 64-bit INTEGER (C-04), so no amount
+         * needs more than 16 digits before the decimal point. Refusing more is checked on
+         * the exponent, before the value is rescaled: {@code 1e10000000} would otherwise
+         * be expanded to ten million digits.
+         */
+        @Test
+        @DisplayName("more than 16 digits before the decimal point is refused, without expanding it")
+        void rejectsAmountTooLargeToStore() {
+            assertEquals("9999999999999999.99",
+                Money.of(new BigDecimal("9999999999999999.99")).toPlainString());
+            assertThrows(InvalidMoneyException.class,
+                () -> Money.of(new BigDecimal("10000000000000000.00")));
+            assertThrows(InvalidMoneyException.class,
+                () -> Money.of(new BigDecimal("1e10000000")));
+        }
+
+        /**
+         * DEF-043, review of PR #38. Each value is refused from its scale and precision,
+         * which read the exponent, without the value being expanded or printed:
+         * {@code 1e-999999999} has 999,999,999 decimal places, and for {@code 1e2147483647}
+         * {@code precision - scale} does not fit an {@code int}.
+         */
+        @ParameterizedTest(name = "{0} is refused")
+        @ValueSource(strings = {"1e-999999999", "-1e999999999", "1e2147483647", "-1e-999999999"})
+        @DisplayName("an extreme exponent is refused as invalid money, never expanded")
+        void extremeExponentIsRefused(final String amount) {
+            final BigDecimal value = new BigDecimal(amount);
+            assertThrows(InvalidMoneyException.class, () -> Money.of(value));
         }
 
         @Test
@@ -89,6 +122,14 @@ class MoneyTest {
             final Money penalty = Money.of(new BigDecimal("1000.00"))
                 .percentage(new BigDecimal("0.05"));
             assertEquals("0.50", penalty.toPlainString());
+        }
+
+        @Test
+        @DisplayName("DEF-042: a negative percentage is refused, so no negative amount is made (BR-43)")
+        void negativePercentageIsRefused() {
+            final Money thousand = Money.of(new BigDecimal("1000.00"));
+            assertThrows(InvalidMoneyException.class,
+                () -> thousand.percentage(new BigDecimal("-5")));
         }
     }
 

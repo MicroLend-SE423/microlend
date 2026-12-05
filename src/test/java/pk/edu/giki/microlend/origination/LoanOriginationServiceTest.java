@@ -95,6 +95,20 @@ class LoanOriginationServiceTest {
     }
 
     @Test
+    @DisplayName("repeat borrower with worst DPD 61 is graded C on an 18% product and scheduled at 21% (DEF-025, BR-09)")
+    void gradeCSchedulesAtBasePlusSpread() {
+        final BorrowerHistory history = new BorrowerHistory(Money.ZERO, 0, 1, 61, false);
+
+        final OpenedLoan loan = service(history).originate(request("100000.00", 0))
+            .loan().orElseThrow();
+
+        assertEquals(RiskGrade.C, loan.grade());
+        assertEquals(money("60000.00"), loan.principal());
+        assertEquals(2100, loan.annualRateBp());
+        assertEquals(money("12600.00"), loan.schedule().totalInterest());
+    }
+
+    @Test
     @DisplayName("a repeat borrower with a clean record is graded A: the full amount at base rate")
     void repeatBorrowerIsGradeA() {
         final BorrowerHistory history = new BorrowerHistory(Money.ZERO, 0, 1, 10, false);
@@ -126,6 +140,20 @@ class LoanOriginationServiceTest {
         assertFalse(outcome.isApproved());
         assertEquals(Optional.of(RejectionReason.ACTIVE_LOAN_LIMIT), outcome.reason());
         assertTrue(outcome.loan().isEmpty());
+        assertTrue(opened.isEmpty());
+    }
+
+    @Test
+    @DisplayName("DEF-040: the request's grace months reach the age rule, so maturity at 66 is rejected")
+    void graceMonthsReachTheAgeRule() {
+        final Borrower turns66 = new Borrower("C-1", "Ayesha Khan",
+            DISBURSED.plusMonths(12).minusYears(66).plusMonths(2), money("50000.00"));
+        final NewLoanRequest withGrace = new NewLoanRequest(turns66, "FLAT-18",
+            money("100000.00"), 12, 3, DISBURSED);
+
+        final OriginationOutcome outcome = service(BorrowerHistory.none()).originate(withGrace);
+
+        assertEquals(Optional.of(RejectionReason.AGE), outcome.reason());
         assertTrue(opened.isEmpty());
     }
 

@@ -34,7 +34,9 @@ import pk.edu.giki.microlend.ledger.LoanAccount;
 import pk.edu.giki.microlend.ledger.LoanRepository;
 import pk.edu.giki.microlend.ledger.RepaymentAllocator;
 import pk.edu.giki.microlend.ledger.RepaymentCommand;
+import pk.edu.giki.microlend.ledger.RepaymentPoster;
 import pk.edu.giki.microlend.ledger.SettlementPolicy;
+import pk.edu.giki.microlend.ledger.TransactionalPoster;
 
 /**
  * Fault injection into the posting path on a real SQLite file (queue item
@@ -150,13 +152,46 @@ class PostingFaultInjectionTest {
     @ParameterizedTest(name = "pay {0}, fail at {1} (-1 = loan save)")
     @MethodSource("failurePoints")
     void failureLeavesLedgerBalancedWithNoOrphans(final String amount, final int point) {
+        final List<LedgerEntry> added = postFailing(
+            poster(failingAtLine(point), failingAtSave(point)), amount);
+
+        final long reversals = added.stream().filter(LedgerEntry::isReversal).count();
+        assertEquals(added.size() - reversals, reversals,
+            "every line of the failed posting must be reversed: " + added);
+        assertTrue(added.stream().filter(LedgerEntry::isReversal)
+            .allMatch(r -> added.contains(r.reverses().orElseThrow())));
+    }
+
+    /**
+     * The same fourteen failure points through the chain production uses since
+     * DEF-022: {@link TransactionalPoster} over {@link SqlitePostingTransaction}.
+     * The whole posting is one {@code BEGIN IMMEDIATE} transaction, so a failure
+     * rolls every line back and the ledger gains nothing, not even reversals.
+     */
+    @ParameterizedTest(name = "in a transaction: pay {0}, fail at {1} (-1 = loan save)")
+    @MethodSource("failurePoints")
+    void failureInsideTheProductionTransactionWritesNothing(final String amount, final int point) {
+        final List<LedgerEntry> added = postFailing(new TransactionalPoster(
+            poster(failingAtLine(point), failingAtSave(point)),
+            new SqlitePostingTransaction(database)), amount);
+
+        assertEquals(List.of(), added, "the failed posting must leave no line at all");
+    }
+
+    /**
+     * Posts 5.00 successfully, then {@code amount} through the faulty poster, and checks
+     * that the failure left the ledger balanced and the loan unchanged.
+     *
+     * @return the ledger lines the failed posting left behind
+     */
+    private List<LedgerEntry> postFailing(final RepaymentPoster faulty, final String amount) {
         // A successful posting first, so the ledger is not empty when the fault hits.
         poster(ledger, loans).post(RepaymentCommand.cash(LOAN, money("5.00"), TODAY));
         final List<LedgerEntry> before = ledger.entriesFor(LOAN);
         final Money principalBefore = loans.findById(LOAN).orElseThrow().outstandingPrincipal();
 
-        assertThrows(LoanDomainException.class, () -> poster(failingAtLine(point),
-            failingAtSave(point)).post(RepaymentCommand.cash(LOAN, money(amount), TODAY)));
+        assertThrows(LoanDomainException.class,
+            () -> faulty.post(RepaymentCommand.cash(LOAN, money(amount), TODAY)));
 
         final List<LedgerEntry> after = ledger.entriesFor(LOAN);
         Money debits = Money.ZERO;
@@ -166,15 +201,8 @@ class PostingFaultInjectionTest {
             credits = credits.plus(entry.credit());
         }
         assertEquals(debits, credits, "the ledger must balance");
-
-        final List<LedgerEntry> added = after.subList(before.size(), after.size());
-        final long reversals = added.stream().filter(LedgerEntry::isReversal).count();
-        assertEquals(added.size() - reversals, reversals,
-            "every line of the failed posting must be reversed: " + added);
-        assertTrue(added.stream().filter(LedgerEntry::isReversal)
-            .allMatch(r -> added.contains(r.reverses().orElseThrow())));
-
         assertEquals(principalBefore, loans.findById(LOAN).orElseThrow().outstandingPrincipal(),
             "the loan must be unchanged");
+        return after.subList(before.size(), after.size());
     }
 }

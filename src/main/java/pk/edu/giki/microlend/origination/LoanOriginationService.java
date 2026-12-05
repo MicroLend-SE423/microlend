@@ -14,8 +14,8 @@ import pk.edu.giki.microlend.products.Schedule;
  * and the loan book records the loan, its schedule and its disbursement together.
  *
  * <p>A rejection records nothing. The loan's rate is the product's base rate plus the grade's
- * spread (BR-09) and is stored with the loan. Until {@code products} offers a schedule at a
- * given rate (contract C-3, DEF-025), the schedule is generated at the product's base rate.</p>
+ * spread (BR-09), stored with the loan and used to generate its schedule (contract C-3,
+ * DEF-025).</p>
  */
 public final class LoanOriginationService {
 
@@ -65,7 +65,7 @@ public final class LoanOriginationService {
         final int rateBp = product.annualRateBp()
             + grade.spreadPercent().movePointRight(2).intValueExact();
         final Schedule schedule = product.generateSchedule(amount, request.tenureMonths(),
-            request.disbursementDate(), request.graceMonths());
+            request.disbursementDate(), request.graceMonths(), rateBp);
         final OpenedLoan loan = new OpenedLoan(ids.get(), request.borrower(), product.code(),
             amount, rateBp, grade, request.disbursementDate(), schedule);
         book.open(loan);
@@ -80,7 +80,7 @@ public final class LoanOriginationService {
             history.existingMonthlyInstalments(), history.activeLoans(), history.earlierLoans(),
             history.worstDaysPastDue(), history.priorWriteOff());
         return new LoanApplication(applicant, request.requestedAmount(), request.tenureMonths(),
-            request.disbursementDate(), new ProductBand(product.minAmount(), product.maxAmount(),
+            request.graceMonths(), request.disbursementDate(), new ProductBand(product.minAmount(), product.maxAmount(),
                 product.minTenureMonths(), product.maxTenureMonths()));
     }
 
@@ -91,7 +91,8 @@ public final class LoanOriginationService {
      * <p>A product only generates schedules inside its band, so for an amount or tenure
      * outside it no instalment is estimated and the burden counts the existing loans only.
      * Such an application is still rejected, by the band rule (BR-06, BR-07), which runs
-     * after the burden rule; if the burden were also exceeded, the band is the reason given.</p>
+     * after the burden rule; if the burden were also exceeded, the band is the reason given.
+     * This reading of BR-08 is recorded in the business rules change log, version 1.3.</p>
      */
     private static Money monthlyInstalment(final LoanProduct product,
                                            final LoanApplication application) {

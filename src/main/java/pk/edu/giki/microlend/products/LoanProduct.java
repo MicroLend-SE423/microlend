@@ -98,15 +98,44 @@ public abstract class LoanProduct {
      */
     public final Schedule generateSchedule(final Money principal, final int tenureMonths,
                                            final LocalDate disbursement, final int graceMonths) {
+        return generateSchedule(principal, tenureMonths, disbursement, graceMonths, annualRateBp);
+    }
+
+    /**
+     * Generates the repayment schedule for a loan at an explicit annual rate, such as the
+     * product's base rate plus a risk-grade spread (BR-09, contract C-3, DEF-025).
+     *
+     * <p>This is the stable workflow of the pattern and cannot be overridden: validate, build
+     * the due dates (deferred by the grace period), obtain the calculator from the factory
+     * method, and assemble. Interest accrued during grace is added to the first instalment
+     * (BR-13).</p>
+     *
+     * @param principal the amount lent, within this product's band
+     * @param tenureMonths the number of monthly instalments, within this product's band
+     * @param disbursement the date the loan is disbursed
+     * @param graceMonths the grace period in months, 0 to 3
+     * @param loanRateBp the loan's annual rate in basis points, 0 or more
+     * @return the schedule: exactly {@code tenureMonths} instalments that add up to the
+     *     principal plus the total interest (BR-14, BR-16)
+     * @throws InvalidScheduleException if the amount, tenure, date or rate is not acceptable
+     * @throws InvalidGracePeriodException if the grace period is outside 0 to 3 months
+     */
+    public final Schedule generateSchedule(final Money principal, final int tenureMonths,
+                                           final LocalDate disbursement, final int graceMonths,
+                                           final int loanRateBp) {
         validate(principal, tenureMonths, disbursement);
-        final BigDecimal rate = ratePercent();
+        if (loanRateBp < 0) {
+            throw new InvalidScheduleException("the annual rate may not be negative: " + loanRateBp);
+        }
+        final BigDecimal rate = BigDecimal.valueOf(loanRateBp, 2);
         final Money graceInterest = grace.accruedInterest(principal, rate, graceMonths);
         final InterestCalculator calculator = createInterestCalculator();
-        return assembler.assemble(principal,
+        final Schedule assembled = assembler.assemble(principal,
             dueDates.dueDates(disbursement, 1 + graceMonths, tenureMonths),
             calculator.principalSchedule(principal, rate, tenureMonths),
             calculator.interestSchedule(principal, rate, tenureMonths),
             graceInterest);
+        return new Schedule(assembled.instalments(), disbursement);
     }
 
     /**
@@ -179,10 +208,6 @@ public abstract class LoanProduct {
      */
     public int maxTenureMonths() {
         return maxTenureMonths;
-    }
-
-    private BigDecimal ratePercent() {
-        return BigDecimal.valueOf(annualRateBp, 2);
     }
 
     private void validate(final Money principal, final int tenureMonths, final LocalDate disbursement) {

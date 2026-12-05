@@ -28,6 +28,7 @@ final class ApplicationBuilder {
     private boolean priorWriteOff;
     private Money requestedAmount = money("50000.00");
     private int tenureMonths = 12;
+    private int graceMonths;
 
     static Money money(final String amount) {
         return Money.of(new BigDecimal(amount));
@@ -62,12 +63,18 @@ final class ApplicationBuilder {
         return this;
     }
 
+    ApplicationBuilder grace(final int months) {
+        this.graceMonths = months;
+        return this;
+    }
+
     Applicant applicant() {
         return new Applicant(dateOfBirth, INCOME, existingInstalments,
             activeLoans, earlierLoans, worstDaysPastDue, priorWriteOff);
     }
 
     LoanApplication build() {
-        return new LoanApplication(applicant(), requestedAmount, tenureMonths, DISBURSEMENT, PRODUCT);
+        return new LoanApplication(applicant(), requestedAmount, tenureMonths, graceMonths,
+            DISBURSEMENT, PRODUCT);
     }
 }
