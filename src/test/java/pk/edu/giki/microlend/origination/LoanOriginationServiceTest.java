@@ -144,6 +144,20 @@ class LoanOriginationServiceTest {
     }
 
     @Test
+    @DisplayName("DEF-040: the request's grace months reach the age rule, so maturity at 66 is rejected")
+    void graceMonthsReachTheAgeRule() {
+        final Borrower turns66 = new Borrower("C-1", "Ayesha Khan",
+            DISBURSED.plusMonths(12).minusYears(66).plusMonths(2), money("50000.00"));
+        final NewLoanRequest withGrace = new NewLoanRequest(turns66, "FLAT-18",
+            money("100000.00"), 12, 3, DISBURSED);
+
+        final OriginationOutcome outcome = service(BorrowerHistory.none()).originate(withGrace);
+
+        assertEquals(Optional.of(RejectionReason.AGE), outcome.reason());
+        assertTrue(opened.isEmpty());
+    }
+
+    @Test
     @DisplayName("an amount above the product band is rejected as outside the band, not thrown")
     void amountAboveBandIsRejected() {
         final OriginationOutcome outcome =
