@@ -46,7 +46,7 @@ programme for that build:
 | QR-06, concurrent teller and end of day | 50 of 50 runs with no lost posting and no double accrual in the `qr-evidence` CI job on `develop` (run 47344890783) and on PR #39 (run 47344882036) <!-- TODO(M3 final): qr-evidence run on the frozen develop commit --> | 3 |
 | Defects / CAPA | <!-- TODO(M3 final): totals, closed, retained --> | 6, 7 |
 | Risks | 13 risks re-scored with effectiveness verdicts; R3 (inspection) materialised; new R13 (quality gates that did not run) | 5 |
-| Requirements verified | <!-- TODO(M3 final): from RTM v3 --> | 8 |
+| Requirements verified | 24 of 38 verified (22 of 32 FR; QR-01 and QR-06), 10 partial, 0 not met; FR-29, FR-30 and FR-32 not built on `develop` (PR #36); 34 of 38 with passing CI tests; C-03 and C-04 verified (`develop` at `21b7901`, run 47544296420) <!-- TODO(M3 final): recount after #31 and on the final develop commit --> | 8 |
 | Fagan inspection INS-01 | Not held at M2 or M3: no inspector from another team was assigned (AUD-01) | 6 |
 
 ### 1.4 How to reproduce
