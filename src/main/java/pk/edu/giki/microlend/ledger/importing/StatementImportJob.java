@@ -27,6 +27,7 @@ public final class StatementImportJob {
 
     private final RepaymentSource source;
     private final RepaymentPoster poster;
+    private int posted;
 
     /**
      * Creates the job for one statement.
@@ -51,7 +52,6 @@ public final class StatementImportJob {
      *     refuses a row for any reason other than a duplicate
      */
     public ImportReport run() {
-        int posted = 0;
         final List<String> duplicates = new ArrayList<>();
         for (List<RepaymentCommand> batch = source.nextBatch(); !batch.isEmpty();
              batch = source.nextBatch()) {
@@ -65,5 +65,15 @@ public final class StatementImportJob {
             }
         }
         return new ImportReport(posted, duplicates);
+    }
+
+    /**
+     * Returns how many rows this job has posted. After {@link #run()} throws, this is how
+     * many were posted before the refusal; those rows stay posted (FR-31 audit line).
+     *
+     * @return the number of rows posted so far
+     */
+    public int postedSoFar() {
+        return posted;
     }
 }
