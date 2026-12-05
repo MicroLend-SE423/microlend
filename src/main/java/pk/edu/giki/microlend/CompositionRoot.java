@@ -25,6 +25,7 @@ import pk.edu.giki.microlend.ledger.RepaymentAllocator;
 import pk.edu.giki.microlend.ledger.RepaymentPoster;
 import pk.edu.giki.microlend.ledger.SettlementPolicy;
 import pk.edu.giki.microlend.ledger.TimingPoster;
+import pk.edu.giki.microlend.ledger.TransactionalPoster;
 import pk.edu.giki.microlend.ledger.importing.ImportAuditLine;
 import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.ledger.importing.InvalidStatementException;
@@ -38,6 +39,7 @@ import pk.edu.giki.microlend.persistence.SqliteLedgerRepository;
 import pk.edu.giki.microlend.persistence.SqliteLoanBook;
 import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
 import pk.edu.giki.microlend.persistence.SqlitePaymentReferences;
+import pk.edu.giki.microlend.persistence.SqlitePostingTransaction;
 import pk.edu.giki.microlend.persistence.SqliteProductCatalogue;
 import pk.edu.giki.microlend.persistence.SqliteScheduleRepository;
 import pk.edu.giki.microlend.products.ProductCatalogue;
@@ -93,10 +95,11 @@ public final class CompositionRoot {
                            final EarlySettlementRebate rebates, final Supplier<String> operator) {
         this.clock = Objects.requireNonNull(clock, "clock is required");
         final LockRegistry locks = new LockRegistry();
-        final RepaymentPoster core = new LockingPoster(new CoreRepaymentPoster(
-            new RepaymentAllocator(), new SettlementPolicy(rebates),
-            new SqliteLoanRepository(database), instalments,
-            new SqliteLedgerRepository(database), clock), locks);
+        final RepaymentPoster core = new LockingPoster(new TransactionalPoster(
+            new CoreRepaymentPoster(new RepaymentAllocator(), new SettlementPolicy(rebates),
+                new SqliteLoanRepository(database), instalments,
+                new SqliteLedgerRepository(database), clock),
+            new SqlitePostingTransaction(database)), locks);
         this.endOfDayEngine = new EndOfDayEngine(new SqliteDailyResultStore(database),
             instalments, locks, clock);
         this.importPoster = new IdempotencyGuardPoster(

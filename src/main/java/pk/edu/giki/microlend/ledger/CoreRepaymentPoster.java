@@ -21,8 +21,10 @@ import pk.edu.giki.microlend.common.Money;
  * with {@link LedgerWriter#appendAll} so that a failure writes none of them.
  * The loan is saved only after the ledger write succeeded; if that save fails,
  * the posting's lines are reversed (BR-24) before the failure is rethrown, so
- * no orphan line remains (QR-03, {@code PostingFaultInjectionTest}). The two
- * writes are still separate transactions.</p>
+ * no orphan line remains (QR-03, {@code PostingFaultInjectionTest}). In
+ * production the whole posting, from reading the loan to saving it, runs in one
+ * {@code BEGIN IMMEDIATE} transaction supplied by {@link TransactionalPoster}
+ * (DEF-022), so a failure rolls everything back; this class does not open it.</p>
  *
  * <p>When a payoff closes the loan with a non-zero BR-22 rebate, the posting
  * also writes an {@link EntryType#INTEREST_REBATE} debit balanced by a
