@@ -54,6 +54,9 @@ public final class MicroLendApplication {
                     file.getFileName().toString());
                 System.out.println("Posted " + report.posted() + "; refused as duplicates: "
                     + report.duplicateReferences());
+            } finally {
+                root.importAudit().forEach(line -> System.out.println("Audit " + line.at() + " "
+                    + line.bank() + " " + line.sourceName() + ": " + line.outcome()));
             }
             return;
         }

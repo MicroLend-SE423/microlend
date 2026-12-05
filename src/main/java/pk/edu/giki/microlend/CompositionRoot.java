@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
+import pk.edu.giki.microlend.common.LoanDomainException;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.LockRegistry;
 import pk.edu.giki.microlend.delinquency.EndOfDayEngine;
@@ -24,6 +25,7 @@ import pk.edu.giki.microlend.ledger.RepaymentAllocator;
 import pk.edu.giki.microlend.ledger.RepaymentPoster;
 import pk.edu.giki.microlend.ledger.SettlementPolicy;
 import pk.edu.giki.microlend.ledger.TimingPoster;
+import pk.edu.giki.microlend.ledger.importing.ImportAuditLine;
 import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.ledger.importing.InvalidStatementException;
 import pk.edu.giki.microlend.ledger.importing.StatementAdapters;
@@ -69,6 +71,8 @@ public final class CompositionRoot {
 
     private final List<AuditRecord> auditTrail = new CopyOnWriteArrayList<>();
     private final List<Duration> timings = new CopyOnWriteArrayList<>();
+    private final List<ImportAuditLine> importAudit = new CopyOnWriteArrayList<>();
+    private final Clock clock;
     private final RepaymentPoster importPoster;
     private final RepaymentPoster tellerPoster;
     private final EndOfDayEngine endOfDayEngine;
@@ -87,6 +91,7 @@ public final class CompositionRoot {
     public CompositionRoot(final SqliteDatabase database, final Clock clock,
                            final InstalmentsDueSource instalments,
                            final EarlySettlementRebate rebates, final Supplier<String> operator) {
+        this.clock = Objects.requireNonNull(clock, "clock is required");
         final LockRegistry locks = new LockRegistry();
         final RepaymentPoster core = new LockingPoster(new CoreRepaymentPoster(
             new RepaymentAllocator(), new SettlementPolicy(rebates),
@@ -133,7 +138,10 @@ public final class CompositionRoot {
 
     /**
      * Imports one bank statement through the import chain (I-04, FR-20). The bank name
-     * selects the Adapter; the job and the chain never see a bank format.
+     * selects the Adapter; the job and the chain never see a bank format. Each call, completed
+     * or refused, adds one line for the file to {@link #importAudit()} (FR-31). A file refused
+     * part-way (a row the poster refuses for a reason other than a duplicate) keeps the rows
+     * posted before it; its line says how many, and a re-import refuses them as duplicates.
      *
      * @param bank {@code HBL} or {@code MCB}
      * @param statement the statement text; the caller closes it
@@ -145,8 +153,20 @@ public final class CompositionRoot {
      */
     public ImportReport importStatement(final String bank, final Reader statement,
                                         final String sourceName) throws IOException {
-        return new StatementImportJob(StatementAdapters.open(bank, statement, sourceName),
-            importPoster).run();
+        StatementImportJob job = null;
+        try {
+            job = new StatementImportJob(StatementAdapters.open(bank, statement, sourceName),
+                importPoster);
+            final ImportReport report = job.run();
+            importAudit.add(new ImportAuditLine(bank, sourceName, clock.instant(),
+                ImportAuditLine.completed(report)));
+            return report;
+        } catch (IOException | LoanDomainException refused) {
+            final int posted = job == null ? 0 : job.postedSoFar();
+            importAudit.add(new ImportAuditLine(bank, sourceName, clock.instant(),
+                "refused after posting " + posted + ": " + refused.getMessage()));
+            throw refused;
+        }
     }
 
     /**
@@ -193,6 +213,15 @@ public final class CompositionRoot {
      */
     public List<AuditRecord> auditTrail() {
         return List.copyOf(auditTrail);
+    }
+
+    /**
+     * Returns the statement-import audit lines written since start-up, one per file (FR-31).
+     *
+     * @return an unmodifiable snapshot
+     */
+    public List<ImportAuditLine> importAudit() {
+        return List.copyOf(importAudit);
     }
 
     /**
