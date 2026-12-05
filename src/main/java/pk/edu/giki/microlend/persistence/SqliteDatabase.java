@@ -78,8 +78,24 @@ public final class SqliteDatabase {
         synchronized (this) {
             if (!migrated) {
                 migrator.migrate(connection);
+                useWriteAheadLog(connection);
                 migrated = true;
             }
+        }
+    }
+
+    /**
+     * Switches the file to write-ahead logging (QR-01, DEF-033). A commit then appends to
+     * one log instead of creating, syncing and deleting a rollback journal, and readers no
+     * longer block the writer, so the end-of-day tasks hold the write lock for far less time.
+     * The mode is stored in the file; an in-memory database keeps its own mode.
+     */
+    private void useWriteAheadLog(final Connection connection) {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA journal_mode = WAL");
+        } catch (SQLException e) {
+            throw new PersistenceException("could not switch " + jdbcUrl
+                + " to write-ahead logging", e);
         }
     }
 

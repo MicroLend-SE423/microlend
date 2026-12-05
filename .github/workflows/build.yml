@@ -9,6 +9,7 @@ on:
     branches: [main, develop, 'feature/**']
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -79,5 +80,38 @@ jobs:
             build/reports/jacoco/test/html/
             build/reports/checkstyle/
             build/reports/pmd/
+          retention-days: 90
+          if-no-files-found: ignore
+
+  qr-evidence:
+    # QR-01 (end of day over 10,000 loans) and QR-06 (the concurrent test, 50 runs) take
+    # minutes, so they run after a merge into develop or main, or by hand, not on every push.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: QR-01 and QR-06 evidence
+        run: ./gradlew qrEvidence --no-daemon
+
+      - name: Upload QR evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qr-evidence
+          path: |
+            build/test-results/qrEvidence/
+            build/reports/tests/qrEvidence/
           retention-days: 90
           if-no-files-found: ignore

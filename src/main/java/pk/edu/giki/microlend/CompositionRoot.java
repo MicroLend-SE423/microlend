@@ -110,10 +110,9 @@ public final class CompositionRoot {
      * Wires both chains and the end-of-day engine to the real schedule and product data on
      * SQLite (queue items H-07 and H-08, decisions D-02 and D-03).
      *
-     * <p>Instalments owed come from {@link ScheduleInstalmentsDueSource} and the
-     * early-settlement rebate from {@link ProductEarlySettlementRebate}. The penalty is not
-     * wired yet: it stays zero until the delinquency side supplies a
-     * {@link ScheduleInstalmentsDueSource.PenaltyLookup}.</p>
+     * <p>Instalments owed come from {@link ScheduleInstalmentsDueSource}, with the unpaid
+     * penalty added by {@link PenaltyOwingInstalmentsDueSource} (BR-18), and the
+     * early-settlement rebate from {@link ProductEarlySettlementRebate}.</p>
      *
      * @param database the local SQLite database
      * @param operator the operator logged in at the teller screen
