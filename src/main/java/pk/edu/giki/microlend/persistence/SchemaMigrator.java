@@ -24,7 +24,7 @@ import java.util.List;
 public final class SchemaMigrator {
 
     /** The schema version this class produces. */
-    public static final int CURRENT_VERSION = 5;
+    public static final int CURRENT_VERSION = 6;
 
     /** Version 1 as first released; never edited, so old databases upgrade cleanly. */
     static final List<String> VERSION_1 = List.of(
@@ -230,6 +230,16 @@ public final class SchemaMigrator {
         "CREATE UNIQUE INDEX ledger_entry_reversed_once ON ledger_entry (reverses_entry_id)"
     );
 
+    /**
+     * Version 6 (QR-01, DEF-051). An index on {@code ledger_entry (loan_id)}, so reading one
+     * loan's ledger is a search rather than a scan of every loan's lines; within one loan the
+     * index is in {@code id} order, so {@code ORDER BY id} needs no sort. A later version that
+     * rebuilds {@code ledger_entry}, as versions 2 to 5 did, must create it again.
+     */
+    static final List<String> VERSION_6 = List.of(
+        "CREATE INDEX ledger_entry_loan ON ledger_entry (loan_id)"
+    );
+
     /** The version that adds the reverse-once index {@code ledger_entry_reversed_once}. */
     private static final int REVERSED_ONCE_VERSION = 2;
 
@@ -239,7 +249,7 @@ public final class SchemaMigrator {
 
     /** Every version in order; version {@code n} is at index {@code n - 1}. */
     private static final List<List<String>> VERSIONS =
-        List.of(VERSION_1, VERSION_2, VERSION_3, VERSION_4, VERSION_5);
+        List.of(VERSION_1, VERSION_2, VERSION_3, VERSION_4, VERSION_5, VERSION_6);
 
     /**
      * Brings the database on this connection up to {@link #CURRENT_VERSION}.

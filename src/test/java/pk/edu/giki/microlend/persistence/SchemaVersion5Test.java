@@ -62,7 +62,7 @@ class SchemaVersion5Test {
     void newDatabaseAcceptsRebatePair() throws SQLException {
         final SqliteDatabase database = new SqliteDatabase("jdbc:sqlite:" + dir.resolve("new.db"));
         try (Connection connection = database.connect()) {
-            assertEquals(5, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             exec(connection, SEED_LOAN);
             exec(connection, insertEntry("INTEREST_REBATE", 1500, 0));
             exec(connection, insertEntry("REBATE_REFUND_DUE", 0, 1500));
@@ -90,7 +90,7 @@ class SchemaVersion5Test {
         }
 
         try (Connection connection = new SqliteDatabase(url).connect()) {
-            assertEquals(5, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             assertEquals(2, queryLong(connection, "SELECT COUNT(*) FROM ledger_entry"));
             exec(connection, insertEntry("INTEREST_REBATE", 5, 0));
             exec(connection, insertEntry("REBATE_REFUND_DUE", 0, 5));
