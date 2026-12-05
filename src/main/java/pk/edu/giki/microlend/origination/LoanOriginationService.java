@@ -14,8 +14,8 @@ import pk.edu.giki.microlend.products.Schedule;
  * and the loan book records the loan, its schedule and its disbursement together.
  *
  * <p>A rejection records nothing. The loan's rate is the product's base rate plus the grade's
- * spread (BR-09) and is stored with the loan. Until {@code products} offers a schedule at a
- * given rate (contract C-3, DEF-025), the schedule is generated at the product's base rate.</p>
+ * spread (BR-09), stored with the loan and used to generate its schedule (contract C-3,
+ * DEF-025).</p>
  */
 public final class LoanOriginationService {
 
@@ -65,7 +65,7 @@ public final class LoanOriginationService {
         final int rateBp = product.annualRateBp()
             + grade.spreadPercent().movePointRight(2).intValueExact();
         final Schedule schedule = product.generateSchedule(amount, request.tenureMonths(),
-            request.disbursementDate(), request.graceMonths());
+            request.disbursementDate(), request.graceMonths(), rateBp);
         final OpenedLoan loan = new OpenedLoan(ids.get(), request.borrower(), product.code(),
             amount, rateBp, grade, request.disbursementDate(), schedule);
         book.open(loan);

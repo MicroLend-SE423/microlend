@@ -20,10 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
+import pk.edu.giki.microlend.delinquency.EodReport;
 import pk.edu.giki.microlend.ledger.DuplicatePaymentException;
 import pk.edu.giki.microlend.ledger.EntryType;
 import pk.edu.giki.microlend.ledger.InstalmentDue;
+import pk.edu.giki.microlend.ledger.PostingResult;
 import pk.edu.giki.microlend.ledger.RepaymentCommand;
+import pk.edu.giki.microlend.ledger.SettlementOutcome;
 import pk.edu.giki.microlend.persistence.SqliteDatabase;
 import pk.edu.giki.microlend.persistence.SqliteLedgerRepository;
 import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
@@ -127,5 +130,23 @@ class CompositionRootTest {
         assertThrows(ScheduleNotFoundException.class,
             () -> root.tellerPoster().post(RepaymentCommand.cash(LOAN, money("1.00"), TODAY)));
         assertTrue(new SqliteLedgerRepository(database).entriesFor(LOAN).isEmpty());
+    }
+
+    @Test
+    @DisplayName("production wiring: a paid instalment is not overdue and a second payment becomes advance credit (DEF-024, BR-21)")
+    void paidInstalmentIsNotOverdueAndSecondPaymentIsAdvanceCredit() {
+        new SqliteScheduleRepository(database).save(LOAN, new Schedule(List.of(
+            new Instalment(1, LocalDate.of(2026, 3, 1), money("1000.00"), money("100.00")),
+            new Instalment(2, LocalDate.of(2026, 4, 1), money("2000.00"), money("100.00")))));
+        final CompositionRoot root = CompositionRoot.production(database, () -> "teller.amina");
+
+        root.tellerPoster().post(RepaymentCommand.cash(LOAN, money("1100.00"), LocalDate.of(2026, 3, 1)));
+        final EodReport eod = root.endOfDayEngine().run(LocalDate.of(2026, 3, 15));
+        final PostingResult second = root.tellerPoster()
+            .post(RepaymentCommand.cash(LOAN, money("200.00"), LocalDate.of(2026, 3, 15)));
+
+        assertEquals(Money.ZERO, eod.penaltyAccrued());
+        assertEquals(SettlementOutcome.Kind.ADVANCE_CREDIT, second.settlement().kind());
+        assertEquals(money("200.00"), second.settlement().advanceCredit());
     }
 }

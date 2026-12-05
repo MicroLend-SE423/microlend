@@ -95,6 +95,20 @@ class LoanOriginationServiceTest {
     }
 
     @Test
+    @DisplayName("repeat borrower with worst DPD 61 is graded C on an 18% product and scheduled at 21% (DEF-025, BR-09)")
+    void gradeCSchedulesAtBasePlusSpread() {
+        final BorrowerHistory history = new BorrowerHistory(Money.ZERO, 0, 1, 61, false);
+
+        final OpenedLoan loan = service(history).originate(request("100000.00", 0))
+            .loan().orElseThrow();
+
+        assertEquals(RiskGrade.C, loan.grade());
+        assertEquals(money("60000.00"), loan.principal());
+        assertEquals(2100, loan.annualRateBp());
+        assertEquals(money("12600.00"), loan.schedule().totalInterest());
+    }
+
+    @Test
     @DisplayName("a repeat borrower with a clean record is graded A: the full amount at base rate")
     void repeatBorrowerIsGradeA() {
         final BorrowerHistory history = new BorrowerHistory(Money.ZERO, 0, 1, 10, false);
