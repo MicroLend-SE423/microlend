@@ -16,7 +16,7 @@ import pk.edu.giki.microlend.common.Money;
  *     recorded for them (BR-33); nothing is accrued for them
  * @param penaltyAccrued total penalty accrued by this run
  * @param classificationChanges one event per changed classification (BR-34)
- * @param writeOffsDue loans more than 180 days past due (BR-32); listed, not yet posted
+ * @param writeOffsDue loans more than 180 days past due, written off by this run (BR-32)
  * @param failures loans whose task failed, with the reason; nothing was written for them
  */
 public record EodReport(LocalDate businessDate, int recorded, int alreadyRecorded,

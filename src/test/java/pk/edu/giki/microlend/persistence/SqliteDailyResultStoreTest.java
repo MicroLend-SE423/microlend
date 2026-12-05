@@ -11,8 +11,10 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -24,12 +26,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import pk.edu.giki.microlend.common.LockRegistry;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
 import pk.edu.giki.microlend.delinquency.Classification;
 import pk.edu.giki.microlend.delinquency.DailySnapshot;
+import pk.edu.giki.microlend.delinquency.EndOfDayEngine;
+import pk.edu.giki.microlend.delinquency.EodReport;
 import pk.edu.giki.microlend.ledger.EntryType;
+import pk.edu.giki.microlend.ledger.InstalmentDue;
 import pk.edu.giki.microlend.ledger.LedgerEntry;
+import pk.edu.giki.microlend.ledger.LoanAccount;
+import pk.edu.giki.microlend.ledger.LoanStatus;
+import pk.edu.giki.microlend.ledger.WriteOffPosting;
 
 /**
  * Tests for {@link SqliteDailyResultStore} (BR-33, FR-26, M1 section 3.6): the snapshot
@@ -158,5 +167,61 @@ class SqliteDailyResultStoreTest {
         }
         assertEquals(1, count("delinquency_snapshot"));
         assertEquals(2, count("ledger_entry"));
+    }
+
+    @Test
+    @DisplayName("TC-DEL-05.3 (BR-32): a write-off is saved with the snapshot and its balanced pair,"
+        + " in one transaction, and the loan leaves the active list")
+    void writeOffIsRecordedWithTheSnapshot() {
+        final LoanAccount writtenOff = store.account(LOAN).writeOff(DAY);
+        assertEquals(Money.of(new BigDecimal("10000.00")), writtenOff.outstandingPrincipal());
+
+        assertTrue(store.record(LOAN, DAY, 181, Classification.LOSS,
+            WriteOffPosting.linesFor(writtenOff, NOW), Optional.of(writtenOff)));
+
+        final LoanAccount saved = new SqliteLoanRepository(database).findById(LOAN).orElseThrow();
+        assertEquals(LoanStatus.WRITTEN_OFF, saved.status());
+        assertEquals(Optional.of(DAY), saved.closedOn());
+        assertEquals(WriteOffPosting.linesFor(writtenOff, NOW),
+            new SqliteLedgerRepository(database).entriesFor(LOAN));
+        assertEquals(List.of(LoanId.of("LN-2")), store.activeLoans());
+    }
+
+    @Test
+    @DisplayName("a loan changed after it was read for the write-off is not written off, and"
+        + " nothing for the date is recorded")
+    void writeOffOfAChangedLoanRollsBack() throws SQLException {
+        final LoanAccount writtenOff = store.account(LOAN).writeOff(DAY);
+        try (Connection connection = database.connect();
+             Statement statement = connection.createStatement()) {
+            statement.executeUpdate("UPDATE loan SET outstanding = 900000 WHERE id = 'LN-1'");
+        }
+
+        assertThrows(PersistenceException.class, () -> store.record(LOAN, DAY, 181,
+            Classification.LOSS, WriteOffPosting.linesFor(writtenOff, NOW), Optional.of(writtenOff)));
+
+        assertEquals(0, count("delinquency_snapshot"));
+        assertEquals(0, count("ledger_entry"));
+        assertEquals(List.of(LOAN, LoanId.of("LN-2")), store.activeLoans());
+    }
+
+    @Test
+    @DisplayName("FR-25 (I-07): the engine writes each loan off once; a re-run and the next date"
+        + " change nothing")
+    void engineWritesOffOnce() throws SQLException {
+        final EndOfDayEngine engine = new EndOfDayEngine(store, (loan, date) -> List.of(
+            new InstalmentDue(1, date.minusDays(181), Money.ZERO, Money.ZERO, Money.ZERO,
+                Money.of(new BigDecimal("10000.00")))),
+            new LockRegistry(), Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertEquals(List.of(LOAN, LoanId.of("LN-2")), engine.run(DAY).writeOffsDue());
+        final long lines = count("ledger_entry");
+
+        final EodReport again = engine.run(DAY);
+        final EodReport next = engine.run(DAY.plusDays(1));
+        assertEquals(List.of(), again.writeOffsDue());
+        assertEquals(0, next.recorded());
+        assertEquals(lines, count("ledger_entry"));
+        assertEquals(List.of(), store.activeLoans());
     }
 }
