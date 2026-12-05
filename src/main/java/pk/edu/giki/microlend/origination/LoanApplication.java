@@ -12,11 +12,12 @@ import pk.edu.giki.microlend.common.Money;
  * @param applicant who is applying, with their loan history
  * @param requestedAmount the amount asked for; must be greater than zero
  * @param tenureMonths the number of monthly instalments asked for; at least one
+ * @param graceMonths the months before the first instalment falls due (BR-13); zero or more
  * @param disbursementDate the date the loan would be paid out (BR-01)
  * @param product the limits of the product applied for (BR-06, BR-07)
  */
 public record LoanApplication(Applicant applicant, Money requestedAmount, int tenureMonths,
-                              LocalDate disbursementDate, ProductBand product) {
+                              int graceMonths, LocalDate disbursementDate, ProductBand product) {
 
     private static final BigDecimal PER_CENT = new BigDecimal("100");
     private static final int MINIMUM_TENURE_MONTHS = 1;
@@ -25,7 +26,8 @@ public record LoanApplication(Applicant applicant, Money requestedAmount, int te
      * Validates the application.
      *
      * @throws InvalidLoanApplicationException if a field is missing, the amount is
-     *     zero, the tenure is under one month, or disbursement is not after birth
+     *     zero, the tenure is under one month, the grace period is negative, or
+     *     disbursement is not after birth
      */
     public LoanApplication {
         if (applicant == null || requestedAmount == null || disbursementDate == null
@@ -39,6 +41,9 @@ public record LoanApplication(Applicant applicant, Money requestedAmount, int te
         if (tenureMonths < MINIMUM_TENURE_MONTHS) {
             throw new InvalidLoanApplicationException("tenure must be at least one month: " + tenureMonths);
         }
+        if (graceMonths < 0) {
+            throw new InvalidLoanApplicationException("grace months cannot be negative: " + graceMonths);
+        }
         if (!applicant.dateOfBirth().isBefore(disbursementDate)) {
             throw new InvalidLoanApplicationException("disbursement date " + disbursementDate
                 + " must be after the date of birth " + applicant.dateOfBirth());
@@ -48,14 +53,13 @@ public record LoanApplication(Applicant applicant, Money requestedAmount, int te
     /**
      * Returns the date the loan matures, used for the age limit of BR-02.
      *
-     * <p>Taken as the disbursement date plus the tenure in months. This assumes no
-     * grace period; once {@code products} supplies the schedule, the last due
-     * date (which a grace period, BR-13, would push later) should be used.</p>
+     * <p>The last due date: the disbursement date plus the grace months (BR-13) plus
+     * the tenure in months, as the schedule places it (BR-12).</p>
      *
      * @return the maturity date
      */
     public LocalDate maturityDate() {
-        return disbursementDate.plusMonths(tenureMonths);
+        return disbursementDate.plusMonths(graceMonths + tenureMonths);
     }
 
     /**

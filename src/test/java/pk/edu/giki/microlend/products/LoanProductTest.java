@@ -224,4 +224,15 @@ class LoanProductTest {
         assertEquals(36, product.maxTenureMonths());
         assertTrue(product.generateSchedule(money("1000.00"), 1, DISBURSED).instalments().size() == 1);
     }
+
+    @Test
+    @DisplayName("contract C-3: generateSchedule accepts an explicit rate such as grade C on an 18% product (DEF-025, BR-09)")
+    void rateOverrideSchedulesAtLoansOwnRate() {
+        final LoanProduct flat18 = new FlatRateProduct("FLAT-18", 1800, money("1000.00"),
+            money("500000.00"), 1, 36);
+        final Schedule schedule = flat18.generateSchedule(money("10000.00"), 12, DISBURSED, 0, 2100);
+        assertEquals(money("2100.00"), schedule.totalInterest());
+        assertThrows(InvalidScheduleException.class,
+            () -> flat18.generateSchedule(money("10000.00"), 12, DISBURSED, 0, -1));
+    }
 }

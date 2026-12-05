@@ -5,14 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
+import pk.edu.giki.microlend.ledger.EntryType;
 import pk.edu.giki.microlend.ledger.InstalmentDue;
+import pk.edu.giki.microlend.ledger.LedgerEntry;
 import pk.edu.giki.microlend.products.InMemoryScheduleRepository;
 import pk.edu.giki.microlend.products.Instalment;
 import pk.edu.giki.microlend.products.Schedule;
@@ -130,8 +134,37 @@ class ScheduleInstalmentsDueSourceTest {
     void nullsRefused() {
         assertThrows(NullPointerException.class, () -> new ScheduleInstalmentsDueSource(null));
         assertThrows(NullPointerException.class,
-            () -> new ScheduleInstalmentsDueSource(schedules, null));
+            () -> new ScheduleInstalmentsDueSource(schedules, (ScheduleInstalmentsDueSource.PenaltyLookup) null));
         assertThrows(NullPointerException.class, () -> source.owing(null, DUE_1));
         assertThrows(NullPointerException.class, () -> source.owing(LOAN, null));
+    }
+
+    @Test
+    @DisplayName("paid instalments are omitted and partial payments reduce remaining amounts oldest first (DEF-024, D-01)")
+    void paidInstalmentsOmittedAndPartialReduced() {
+        final List<LedgerEntry> entries = new ArrayList<>();
+        final Instant at = Instant.parse("2027-02-15T10:00:00Z");
+        entries.add(LedgerEntry.credit(LOAN, EntryType.INTEREST_REPAYMENT, money("120.00"), at));
+        entries.add(LedgerEntry.credit(LOAN, EntryType.PRINCIPAL_REPAYMENT, money("3000.00"), at));
+        final ScheduleInstalmentsDueSource withLedger =
+            new ScheduleInstalmentsDueSource(schedules, id -> List.copyOf(entries));
+
+        // Instalment 1 is paid in full, so before DUE_2 nothing is owed; on DUE_2 only 2 is owed.
+        assertEquals(List.of(), sequences(withLedger.owing(LOAN, DUE_1.plusDays(10))));
+        assertEquals(List.of(2), sequences(withLedger.owing(LOAN, DUE_2)));
+
+        // A partial payment towards instalment 2 leaves only the unpaid balance.
+        entries.add(LedgerEntry.credit(LOAN, EntryType.INTEREST_REPAYMENT, money("80.00"), at));
+        final LedgerEntry partialPrincipal =
+            LedgerEntry.credit(LOAN, EntryType.PRINCIPAL_REPAYMENT, money("1000.00"), at);
+        entries.add(partialPrincipal);
+        final List<InstalmentDue> partial = withLedger.owing(LOAN, DUE_2);
+        assertEquals(1, partial.size());
+        assertEquals(Money.ZERO, partial.get(0).interest());
+        assertEquals(money("2000.00"), partial.get(0).principal());
+
+        // Reversing that principal payment restores the owed principal (BR-24).
+        entries.add(LedgerEntry.reversalOf(partialPrincipal, "bounced", at.plusSeconds(60)));
+        assertEquals(money("3000.00"), withLedger.owing(LOAN, DUE_2).get(0).principal());
     }
 }

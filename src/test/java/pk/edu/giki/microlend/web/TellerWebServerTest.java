@@ -2,6 +2,7 @@ package pk.edu.giki.microlend.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -12,6 +13,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -114,6 +116,14 @@ class TellerWebServerTest {
             HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> postRaw(final String path, final String body)
+        throws IOException, InterruptedException {
+        return client.send(HttpRequest.newBuilder(URI.create(server.baseUrl() + path))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+            HttpResponse.BodyHandlers.ofString());
+    }
+
     private static Map<String, String> payment(final String loan, final String amount,
                                                final String date, final String who) {
         final Map<String, String> form = new LinkedHashMap<>();
@@ -166,6 +176,16 @@ class TellerWebServerTest {
         assertEquals(400, post("/repayments",
             payment("LN-1", "0.00", "2026-03-20", "teller.amina")).statusCode());
         assertTrue(posted.isEmpty());
+    }
+
+    @Test
+    @DisplayName("a malformed percent escape in the form body is a 400, not a dropped connection")
+    void malformedEscapeIs400() throws Exception {
+        assertEquals(400, postRaw("/repayments",
+            "loanId=LN-1&amount=10%ZZ&businessDate=2026-03-20&operator=t").statusCode());
+        assertEquals(400, postRaw("/end-of-day", "businessDate=%").statusCode());
+        assertTrue(posted.isEmpty());
+        assertEquals(List.of(), endOfDayDates);
     }
 
     @Test
@@ -273,6 +293,58 @@ class TellerWebServerTest {
         } finally {
             tellers.shutdownNow();
         }
+    }
+
+    @Test
+    @DisplayName("DEF-014: a request body over the size cap is refused with 413 and nothing is posted")
+    void oversizedBodyIs413() throws Exception {
+        final Map<String, String> form = payment("LN-1", "10.00", "2027-03-11", "teller.amina");
+        form.put("padding", "x".repeat(TellerWebServer.MAX_FORM_BYTES));
+
+        final HttpResponse<String> response = post("/repayments", form);
+
+        assertEquals(413, response.statusCode());
+        assertTrue(posted.isEmpty());
+    }
+
+    @Test
+    @DisplayName("DEF-014: a body of exactly the size cap is served; the cap is exclusive above it")
+    void bodyAtTheCapIsServed() throws Exception {
+        final String fields = "loanId=LN-1&amount=10.00&businessDate=2027-03-11"
+            + "&operator=teller.amina&padding=";
+        final String body = fields + "x".repeat(TellerWebServer.MAX_FORM_BYTES - fields.length());
+        assertEquals(TellerWebServer.MAX_FORM_BYTES, body.getBytes(StandardCharsets.UTF_8).length);
+
+        assertEquals(200, postRaw("/repayments", body).statusCode());
+        assertEquals(1, posted.size());
+        assertEquals(413, postRaw("/repayments", body + "x").statusCode());
+        assertEquals(1, posted.size());
+    }
+
+    @Test
+    @DisplayName("DEF-014: an amount up to the teller limit is posted, one paisa more is a 400")
+    void amountAboveTellerLimitIs400() throws Exception {
+        final HttpResponse<String> above =
+            post("/repayments", payment("LN-1", "10000000.01", "2027-03-11", "teller.amina"));
+        assertEquals(400, above.statusCode());
+        assertTrue(above.body().contains("10000000.00"), above.body());
+        assertTrue(posted.isEmpty());
+
+        assertEquals(200, post("/repayments",
+            payment("LN-1", "10000000.00", "2027-03-11", "teller.amina")).statusCode());
+        assertEquals(1, posted.size());
+    }
+
+    @Test
+    @DisplayName("DEF-014: an exponent amount is refused with 400 at once, before any rescaling")
+    void exponentAmountIs400Quickly() {
+        for (final String amount : List.of("1e10000000", "1e999999999")) {
+            final HttpResponse<String> response = assertTimeout(Duration.ofSeconds(1),
+                () -> post("/repayments", payment("LN-1", amount, "2027-03-11", "teller.amina")),
+                amount);
+            assertEquals(400, response.statusCode(), amount);
+        }
+        assertTrue(posted.isEmpty());
     }
 
     @Test

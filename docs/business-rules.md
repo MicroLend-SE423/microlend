@@ -2,7 +2,7 @@
 
 **Status:** frozen at Milestone 1. Changes after M1 require a recorded deviation (SQAP §6.3) because the RTM, the test design and both milestone documents trace to these rules.
 
-**Version:** 1.1 (M1) · **Owner:** the module owner named against each section
+**Version:** 1.3 (M3) · **Owner:** the module owner named against each section
 
 Every rule has an ID. The RTM (`qa/rtm.md`) traces requirements to these IDs, and test cases cite them, so a rule that changes can be followed through to every artifact it affects.
 
@@ -134,3 +134,5 @@ These are the numbers the team owns, because they are quoted in both milestone d
 |---|---|---|---|
 | 2026-10-04 | 1.0 | Register created and frozen for M1: 43 rules across five modules | — |
 | 2026-10-07 | 1.1 | Pre-submission review: BR-03 states that the limit counts the loan applied for; BR-09 states how the grade is assigned; BR-18 notes the fees tier is zero at M1; BR-30 writes the Loss bucket as 91+ so it no longer overlaps 61–90; BR-04 fixes the burden basis so it does not depend on the grade; BR-10 rejects a capped amount below the product minimum; BR-25 keys duplicates by bank and reference; BR-28 notes that the cap is a safeguard | All three members (confirmed 2026-10-09) |
+| 2026-11-14 | 1.2 | BR-19 clarified: the waterfall is applied tier by tier (all penalties oldest first, then fees, interest and principal), as implemented in `RepaymentAllocator`. Recorded as decision D-01; row added on 2026-12-03 to close DEF-016 | Tughral Hussain, for the team (D-01, confirmed 2026-11-16) |
+| 2026-12-03 | 1.3 | BR-08 clarified for an amount or tenure outside the product band (BR-06, BR-07): the product cannot schedule such a loan, so BR-04 counts the existing instalments only and the band rule is the reason given, even when the burden would also have been exceeded. The rules still run in the order BR-01 … BR-07. Recorded to close DEF-041 | Muhammad Ibrahim (origination owner), with the approval of the PR reviewer |

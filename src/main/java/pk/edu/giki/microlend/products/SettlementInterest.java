@@ -11,11 +11,10 @@ import pk.edu.giki.microlend.common.Money;
  * schedule's interest has not yet been earned on a given date. Each {@link LoanProduct}
  * subclass decides which of these parts it refunds.
  *
- * <p>The interest of instalment <em>n</em> is earned over the month that ends on its due date.
- * That month starts on the previous due date; the first month starts one month before the
- * first due date. (When a grace period defers the first instalment, its interest also covers
- * the grace months, which this treats as part of that first month: a documented
- * approximation, since a schedule does not record its disbursement date.)</p>
+ * <p>The interest of instalment <em>n</em> is earned over the period that ends on its due date.
+ * Each later period starts on the previous due date; the first period starts on the loan's
+ * disbursement date when known (DEF-026, covering any grace months under BR-13), or one month
+ * before the first due date if the schedule was constructed without a disbursement date.</p>
  */
 final class SettlementInterest {
 
@@ -33,7 +32,7 @@ final class SettlementInterest {
         final List<Instalment> instalments = schedule.instalments();
         Money sum = Money.ZERO;
         for (int i = 0; i < instalments.size(); i++) {
-            if (!monthStart(instalments, i).isBefore(settlementDate)) {
+            if (!monthStart(schedule, i).isBefore(settlementDate)) {
                 sum = sum.plus(instalments.get(i).interest());
             }
         }
@@ -52,7 +51,7 @@ final class SettlementInterest {
     static Money unearnedPartOfCurrentMonth(final Schedule schedule, final LocalDate settlementDate) {
         final List<Instalment> instalments = schedule.instalments();
         for (int i = 0; i < instalments.size(); i++) {
-            final LocalDate start = monthStart(instalments, i);
+            final LocalDate start = monthStart(schedule, i);
             final LocalDate end = instalments.get(i).dueDate();
             if (start.isBefore(settlementDate) && settlementDate.isBefore(end)) {
                 final BigDecimal remaining =
@@ -65,8 +64,11 @@ final class SettlementInterest {
         return Money.ZERO;
     }
 
-    private static LocalDate monthStart(final List<Instalment> instalments, final int index) {
-        return index == 0 ? instalments.get(0).dueDate().minusMonths(1)
-            : instalments.get(index - 1).dueDate();
+    private static LocalDate monthStart(final Schedule schedule, final int index) {
+        if (index == 0) {
+            return schedule.disbursedOn()
+                .orElseGet(() -> schedule.instalments().get(0).dueDate().minusMonths(1));
+        }
+        return schedule.instalments().get(index - 1).dueDate();
     }
 }
