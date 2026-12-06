@@ -75,7 +75,7 @@ Week 10 = M2 submission (22 Nov 2026); Week 13 = M3.
 | Implementation | Commits | TDD evidence: failing test committed before code | Commit convention `test(red)` / `feat(green)` / `refactor`; no squash (ruleset) | Git history of PR #8 and later PRs | Each author | Every item |
 | Test | BR boundary values | Black-box design: EP and BVA traced to RTM IDs | EP/BVA tables | `qa/test-design/black-box.md` (186 cases, 174 automated in the integrated build, 152 at `4067d2f`: ledger 58 of 62, origination 47 of 47, delinquency 30 of 30, products 20 of 21, reporting 3 of 9); JUnit tests | Module owners | M2 design and automation; portfolio reports at M3 |
 | Test | Integrity-level 4 methods | White-box design: CFG, cyclomatic complexity, basis paths | Hand CFG; JaCoCo complexity counter | `qa/test-design/white-box.md` (`RepaymentAllocator.allocate` V(G) 10, `CoreRepaymentPoster.post`, `LoanAccount.restore`, `LedgerEntry.requireValid`, `DelinquencyClassifier.classify` V(G) 6, `EndOfDayEngine.collect` V(G) 7) | Module owners | M2 design (ledger and delinquency done), M3 executed |
-| Test | Whole suite | Coverage measurement | JaCoCo (`jacocoTestReport`); `coverageGate` task, branch coverage >= 60% | `build/reports/jacoco/test/html/` uploaded by CI; integrated build (492 tests): 95.4% lines, 87.7% branches, 99.0% methods (at `4067d2f`: 95.2%, 88.8%, 98.7%) | Integrator | Measured M2; 60% gate enforced M3 |
+| Test | Whole suite | Coverage measurement | JaCoCo (`jacocoTestReport`); `coverageGate` task, branch coverage >= 60% (skipped by Gradle until `543de02`, DEF-031) | `build/reports/jacoco/test/html/` uploaded by CI; integrated build (492 tests): 95.4% lines, 87.7% branches, 99.0% methods (at `4067d2f`: 95.2%, 88.8%, 98.7%) | Integrator | Measured M2; 60% gate enforced M3 |
 | Test | Posting path | Fault injection: ledger stays balanced at every write point (QR-03) | `PostingFaultInjectionTest` (L-16): 14 failure points on a real SQLite file | CI test report (PR #8 run 43596151001) | Tughral | Done at M2; live demonstration at M3 |
 | Test | End-of-day engine | Concurrency: no lost update, no double accrual (QR-06) | Latch-driven `ConcurrentTellerAndEndOfDayTest` (4 tellers and end of day on the same loans, production wiring, SQLite) and `EndOfDayEngineTest`; 50 repetitions planned | Runs once in every build at `4067d2f`; it failed in 3 of 3 runs with `LockingPoster` removed. The scheduled 50-run job is not yet added | Ibrahim | Test at M2; 50-run evidence at M3 |
 | Test | End-of-day engine | Performance (QR-01) | `EndOfDayPerformanceTest` on 10,000 generated loans | Timings attached to milestone report | Ibrahim | M3 |
@@ -98,7 +98,7 @@ Status is from `qa/rtm.md` v2.3 (2026-11-22). "Verified" means the tests pass in
 | FR-05 | BR-08 | TC-ORG-05: EP, rule-order cases (`EligibilityEvaluatorTest`) | Review of rejection reasons | Ibrahim | verified (PR #9 CI) |
 | FR-06 | BR-09, BR-10 | TC-ORG-06: EP + BVA per grade (`RiskGradeTest`, `EligibilityEvaluatorTest`) | - | Ibrahim | verified for grade, spread and cap (PR #9 CI); rate applied at loan creation not built (DEF-025) |
 | FR-07 | BR-06, BR-07 | TC-ORG-07: BVA on product bands (`ProductBandRuleTest`) | - | Ibrahim | verified (PR #9 CI) |
-| FR-08 | BR-11, BR-17 | TC-PRD-01: GOLD, 10 schedules per product | Schedules hand-computed independently | Hassan | verified (PR #11 CI); base rate only, grade spread not applied (DEF-025) |
+| FR-08 | BR-11, BR-17 | TC-PRD-01: golden schedules, 10 per product type (30 in all, QR-02); 3 automated at M2 | Schedules hand-computed independently | Hassan | verified (PR #11 CI); base rate only, grade spread not applied (DEF-025) |
 | FR-09 | BR-12 | TC-PRD-02: BVA on 28/29/30/31 day months | - | Hassan | verified (PR #11 CI); TC-PRD-02.5 not automated |
 | FR-10 | BR-13 | TC-PRD-03: EP + BVA grace 0 / 1 / max | - | Hassan | verified (PR #11 CI) |
 | FR-11 | BR-14, BR-15 | TC-PRD-04: INV sum of instalments | - | Hassan | partial: flat-rate total wrong at very low rates (DEF-027) |
@@ -146,6 +146,10 @@ not who wrote it (SQAP 4.4).
 | Major | Business rule violated in an edge case, missing validation at a module boundary, unhandled exception | Fix in the current milestone or defer with a stated reason and owner |
 | Minor | Standards, naming, Javadoc, readability, complexity above target | Fix or justify; may be batched |
 
+The defect log records Major and Minor only, the scale of `qa/inspections/README.md`. For the
+M3 gate ("zero open critical defects"), each open Major defect is read against the Critical
+meaning above, and one that meets it counts as an open critical defect (3 Dec 2026).
+
 Preventive actions change the process (a checklist item, a Checkstyle rule, a test pattern).
 M2 CAPA items are reviewed in the M3 final audit.
 
@@ -177,7 +181,9 @@ with results recorded against RTM IDs; QR-01, QR-03 and QR-06 evidenced; all M2 
 closed or justified; `m3-baseline` tag on `main`.
 
 **Known gaps (2026-11-22):**
-- CI runs `jacocoTestReport` but not `coverageGate` (DEF-008, deferred to M3).
+- CI runs `jacocoTestReport` but not `coverageGate` (DEF-008, deferred to M3). Correction
+  (3 Dec 2026): `coverageGate` itself was skipped by Gradle and had never checked coverage
+  (DEF-031). `543de02` (PR #21) fixes both and runs the gate in CI.
 - PMD runs on demand from `config/pmd-init.gradle`, not in CI; wiring it in is recommended for M3.
 - Still open (sections 4 and 5): the 50-run QR-06 job, INS-01, the *planned* portfolio-report
   rows (FR-29, FR-30, FR-32), DEF-024 to DEF-030, and DEF-022 (until fixed, bank-statement

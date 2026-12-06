@@ -2,7 +2,7 @@
 
 **Milestone:** M2 (SE431) - Black-box test design
 **Document lead:** Muhammad Ibrahim (M2 Team Lead)
-**Version:** 0.4, 2026-11-22, refreshed against the integrated build (492 tests); 0.3 (2026-11-21) used `4067d2f`, 0.2 (2026-11-16) used `701c161`
+**Version:** 0.5, 2026-12-03, traceability corrections found by the M3 execution report (LoanId, FR-32, adapter test names); 0.4 (2026-11-22) refreshed against the integrated build (492 tests); 0.3 (2026-11-21) used `4067d2f`, 0.2 (2026-11-16) used `701c161`
 **Sources:** `docs/business-rules.md` v1.1 (BR-01 to BR-43), `qa/rtm.md` (FR, QR and TC IDs),
 `docs/M1-SE431-Quality-Requirements-RTM-SQAP.md`, and the tests under `src/test/java`.
 
@@ -17,8 +17,9 @@ PKR 0.01 for money and 0.01 percentage points for percentages.
 ### Conventions
 
 - **Test case IDs** keep the RTM prefix (`TC-LED-02.3` is the third case of `TC-LED-02`), so
-  each case traces to its FR or QR and BR. Money and LoanId cases use `TC-CMN-xx`, tracing to
-  BR-40, BR-43 and C-01.
+  each case traces to its FR or QR and BR. Money cases (`TC-CMN-01`, `TC-CMN-02`) trace to
+  BR-40, BR-43 and C-01. LoanId cases (`TC-CMN-03`) trace to no FR or BR: `LoanId` is a
+  shared-kernel type of the M1 design.
 - **Money** has scale 2, HALF_EVEN, as `Money` holds it; no case uses `double` or `float` (C-01).
 - **Status** is *automated* (JUnit class and method) or *designed* (not yet automated);
   designed cases in other members' modules are their owners' test basis.
@@ -455,10 +456,10 @@ No business rule fixes the statement formats (rule silent), so EP only.
 |---|---|---|---|---|
 | TC-LED-08.1, .2 | one valid file per bank | one `RepaymentCommand` per row | EC-75, EC-76 | automated `HblStatementAdapterTest#mapsCreditRows` (TC-LED-08.1: CR rows only, paisa to rupees, `ddMMyyyy`), `McbStatementAdapterTest#mapsCreditRows` (TC-LED-08.2: positive rows only, `dd/MM/yyyy`); posted by `StatementImportJobTest#postsEveryCommand` and, on SQLite through the production chain, `StatementImportWiringTest#importsThroughTheProductionChain` |
 | TC-LED-08.3 | unknown format | typed rejection, nothing posted | EC-77 | automated `HblStatementAdapterTest#otherBanksFormat`, `McbStatementAdapterTest#otherBanksFormat` (each refuses the other bank's file), `StatementImportWiringTest#unknownBank` (no adapter for the bank), `HblStatementAdapterTest#missingColumn` |
-| TC-LED-08.4 | malformed row | row rejected with its line number | EC-78 | automated `HblStatementAdapterTest#malformedRow` (9 rows: bad or zero or negative amount, bad date, wrong date format, unknown direction, blank reference, blank loan, missing values), `McbStatementAdapterTest#malformedRow` (6 rows), `HblStatementAdapterTest#brokenQuoting`; the physical line is named even after blank lines (`#physicalLineNumbers` in both adapter tests, DEF-019); nothing from the file is posted in `StatementImportJobTest#malformedFilePostsNothing` |
+| TC-LED-08.4 | malformed row | row rejected with its line number | EC-78 | automated `HblStatementAdapterTest#malformedRow` (9 rows: bad or zero or negative amount, bad date, wrong date format, unknown direction, blank reference, blank loan, missing values), `McbStatementAdapterTest#malformedRow` (6 rows), `HblStatementAdapterTest#brokenQuoting`; the physical line is named even after blank lines (`HblStatementAdapterTest#physicalLineNumbers`, `McbStatementAdapterTest#physicalLineNumbers`, DEF-019); nothing from the file is posted in `StatementImportJobTest#malformedFilePostsNothing` |
 
-Also EC-75/EC-76: a leading UTF-8 byte-order mark is accepted (`#byteOrderMark` in both adapter
-tests, DEF-020).
+Also EC-75/EC-76: a leading UTF-8 byte-order mark is accepted (`HblStatementAdapterTest#byteOrderMark`,
+`McbStatementAdapterTest#byteOrderMark`, DEF-020).
 
 ### 4.9 FR-31 - audit line (no BR) - TC-LED-09
 
@@ -473,7 +474,7 @@ tests, DEF-020).
 |---|---|---|---|---|
 | TC-LED-09.1 | teller "teller.amina" posts 10.00; operator given as "  teller.amina " | one audit line naming "teller.amina" (trimmed) | EC-79 | automated `AuditLoggingPosterTest#auditsSuccess`, `#trimsOperator`; on SQLite in `CompositionRootTest#tellerChainPostsAuditsAndTimes` |
 | TC-LED-09.2 | operator null, "" or "   " | refused; nothing forwarded or audited | EC-80 | automated `AuditLoggingPosterTest#refusesAnonymousPosting` |
-| TC-LED-09.3 | file with 3 rows imported | exactly 1 audit line | EC-81 | designed. `StatementImportJob` exists (FR-20) but writes no audit line per file; the import chain has no per-posting audit (`CompositionRootTest#importChainGuardsOutermost`) |
+| TC-LED-09.3 | file with 3 rows imported | exactly 1 audit line | EC-81 | automated `StatementImportWiringTest#eachImportRecordsOneAuditLine`, `#malformedFileRecordsOneLine` (`ImportAuditLine`, PR #24) |
 | TC-LED-09.4 | posting refused by the wrapped poster | audit line with the reason; same exception rethrown | EC-87 | automated `AuditLoggingPosterTest#auditsRefusal` |
 | TC-LED-09.5 | operator named on the teller web form | the posting is made as that operator, and the name does not carry over to the next request | EC-79 | automated `TellerWebServerTest#postsCashPayment` |
 
@@ -635,7 +636,7 @@ Basis paths of `classify` for these inputs: `qa/test-design/white-box.md`, secti
 |---|---|---|---|
 | TC-DEL-05.1 | 179 | not written off | automated `ProvisioningAndWriteOffTest#notYetWrittenOff` |
 | TC-DEL-05.2 | 180 | not written off ("more than 180") | automated `ProvisioningAndWriteOffTest#notYetWrittenOff` |
-| TC-DEL-05.3 | 181 | written off; outstanding principal moved to write-off | partly automated: the decision in `ProvisioningAndWriteOffTest#writtenOffAfter180`, and the loan listed as due for write-off in the end-of-day report in `EndOfDayEngineTest#writeOffDueIsReported`. The write-off posting itself (loan status and the principal moved) is not built (team decision open item T-03) |
+| TC-DEL-05.3 | 181 | written off; outstanding principal moved to write-off | automated: the decision in `ProvisioningAndWriteOffTest#writtenOffAfter180`; end of day writes the loan off and moves its principal in one balanced pair in `EndOfDayEngineTest#writesOffALoanMoreThan180DaysPastDue`, and on SQLite only once in `SqliteDailyResultStoreTest#engineWritesOffOnce` (PR #31); at 180 days `EndOfDayEngineTest#notWrittenOffAtExactly180Days` |
 
 ### 6.6 FR-26 - idempotent end of day (BR-33) - TC-DEL-06
 
@@ -684,7 +685,7 @@ Both ends inclusive is assumed until confirmed (rule silent).
 | TC-REP-02.3 | collected 9,000.00; due 10,000.00 | efficiency 90.00% | designed |
 | TC-REP-02.4 | denominator 0.00 for any ratio | rule silent; must be decided | not designed |
 
-### 7.3 FR-30 and FR-32 - as-at reports and CSV export (BR-39) - TC-REP-03, TC-REP-04
+### 7.3 FR-30 and FR-32 - as-at reports (BR-39) and CSV export (no BR) - TC-REP-03, TC-REP-04
 
 | TC | Input | Expected | Status |
 |---|---|---|---|
@@ -698,7 +699,7 @@ test basis.
 
 | QR | Black-box check | Status |
 |---|---|---|
-| QR-01 | 10,000 loans, 4 threads, 5 runs: median <= 20 s, none > 25 s | designed (`EndOfDayPerformanceTest`) |
+| QR-01 | 10,000 loans, 4 threads, 5 runs: median <= 20 s, none > 25 s | automated: `EndOfDayPerformanceTest#tenThousandLoans` (tag `qr-evidence`), run by the `qr-evidence` CI job after every push to `develop` or `main` (PR #23), not by `./gradlew build` |
 | QR-02 | 30 golden schedules, 0 discrepancies | partly automated: 3 (one per product, TC-PRD-01) in `GoldenScheduleTest`; the other 27 are an M3 target |
 | QR-03 | failure at >= 10 injected points leaves the ledger balanced | automated: 14 points in `PostingFaultInjectionTest#failureLeavesLedgerBalancedWithNoOrphans` (TC-LED-04.4), plus `SqliteLedgerRepositoryTest#appendAllIsAtomic`; the demonstration half of the verification method is still owed |
 | QR-05 | 0 mutators; 0 `UPDATE`/`DELETE` on `ledger_entry` | automated in part: `LedgerEntryTest#noMutators`, `LedgerImmutabilityTest#writerCanOnlyAppend`, `SqliteLedgerRepositoryTest#noMutatingSqlAgainstLedger`; the Fagan checklist item (INS-01) is still owed |
@@ -711,6 +712,8 @@ package cycles) by `ArchitectureTest#noCyclesBetweenModules` on every build.
 
 ## 9. Coverage summary
 
+At the final build (`develop` at `30dadcd`, 609 tests, all passing): 175 automated, 11 designed only
+(PR #31 automated TC-DEL-05.3 in full; PR #24 automated TC-LED-09.3). Before that, at M2:
 "Automated" means in JUnit in the integrated build (492 tests, all passing), partial command-
 or schema-level automation included; "designed only" includes TC-REP-02.4, blocked on a rule
 decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161` (182 tests):
@@ -735,7 +738,7 @@ decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161
 | FR-18 | BR-25 | 6 | 0 | 7 | 7 | 0 (pairs kept in SQLite since `8401031`) |
 | FR-19 | BR-26 | 3 | 0 | 6 | 6 | 0 |
 | FR-20 | - | 4 | 0 | 4 | 4 | 0 |
-| FR-31 | - | 4 | 0 | 5 | 4 | 1 (per-file import audit) |
+| FR-31 | - | 4 | 0 | 5 | 5 | 0 |
 | FR-08 | BR-11, BR-17 | 3 | 0 | 3 | 3 | 0 |
 | FR-09 | BR-12 | 4 | 6 | 6 | 5 | 1 (TC-PRD-02.5; TC-PRD-02.2 partly automated) |
 | FR-10 | BR-13 | 3 | 5 | 5 | 5 | 0 |
@@ -745,16 +748,16 @@ decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161
 | FR-22 | BR-29 | 2 | 3 | 3 | 3 | 0 |
 | FR-23 | BR-30 | 6 | 9 | 6 | 6 | 0 |
 | FR-24 | BR-31 | 5 | 0 | 5 | 5 | 0 |
-| FR-25 | BR-32 | 2 | 3 | 3 | 3 | 0 (TC-DEL-05.3 partly automated: the write-off posting is not built) |
+| FR-25 | BR-32 | 2 | 3 | 3 | 3 | 0 |
 | FR-26 | BR-33 | 2 | 0 | 3 | 3 | 0 |
 | FR-27 | BR-34 | 3 | 0 | 3 | 3 | 0 |
 | FR-28 | BR-35 | 3 | 2 | 3 | 3 | 0 |
 | FR-29 | BR-36 to BR-38 | 3 | 2 | 4 | 0 | 4 (1 blocked on a rule decision) |
-| FR-30, FR-32 | BR-39 | 2 | 0 | 2 | 0 | 2 |
-| **Total** | | **127** | **88** | **186** | **174** | **12** |
+| FR-30, FR-32 | BR-39 (FR-30 only) | 2 | 0 | 2 | 0 | 2 |
+| **Total** | | **127** | **88** | **186** | **175** | **11** |
 
-By module: ledger (4.1 to 4.9) 58 of 62 automated, the other 4 being TC-LED-03.2, .4, .5
-(payoff - 0.01 and per-product payoff) and TC-LED-09.3, with TC-LED-08.1 to .4 automated on 21 Nov;
+By module: ledger (4.1 to 4.9) 59 of 62 automated, the other 3 being TC-LED-03.2, .4, .5
+(payoff - 0.01 and per-product payoff), with TC-LED-08.1 to .4 automated on 21 Nov and TC-LED-09.3 by PR #24;
 origination (3.1 to 3.7) 47 of 47; delinquency (6.1 to 6.7) 30 of 30; `products` (5.1 to 5.5)
 20 of 21, all but TC-PRD-02.5; `reporting` (7.1 to 7.3) 3 of 9, the statement only;
 `common` (2.1, 2.2) 16 of 17.
