@@ -132,21 +132,39 @@ public final class ScheduleInstalmentsDueSource implements InstalmentsDueSource 
         final List<LedgerEntry> entries = ledger.entriesFor(loanId);
         Money interestPaid = netPaid(entries, EntryType.INTEREST_REPAYMENT);
         Money principalPaid = netPaid(entries, EntryType.PRINCIPAL_REPAYMENT);
-        final List<InstalmentDue> due = new ArrayList<>();
-        for (final Instalment instalment : schedule.instalments()) {
+        final List<Instalment> instalments = schedule.instalments();
+        final Money[] interestOwed = new Money[instalments.size()];
+        final Money[] principalOwed = new Money[instalments.size()];
+        for (int i = 0; i < instalments.size(); i++) {
+            final Instalment instalment = instalments.get(i);
             final Money interestCover = min(interestPaid, instalment.interest());
             interestPaid = interestPaid.minus(interestCover);
-            final Money interestOwed = instalment.interest().minus(interestCover);
+            interestOwed[i] = instalment.interest().minus(interestCover);
 
             final Money principalCover = min(principalPaid, instalment.principal());
             principalPaid = principalPaid.minus(principalCover);
-            final Money principalOwed = instalment.principal().minus(principalCover);
+            principalOwed[i] = instalment.principal().minus(principalCover);
+        }
+        // DEF-053, BR-21: credit held from an overpayment settles what is still owed, oldest
+        // first, interest before principal, after the interest and principal totals.
+        Money advance = netPaid(entries, EntryType.ADVANCE_CREDIT);
+        for (int i = 0; i < instalments.size(); i++) {
+            final Money interestCover = min(advance, interestOwed[i]);
+            advance = advance.minus(interestCover);
+            interestOwed[i] = interestOwed[i].minus(interestCover);
 
+            final Money principalCover = min(advance, principalOwed[i]);
+            advance = advance.minus(principalCover);
+            principalOwed[i] = principalOwed[i].minus(principalCover);
+        }
+        final List<InstalmentDue> due = new ArrayList<>();
+        for (int i = 0; i < instalments.size(); i++) {
+            final Instalment instalment = instalments.get(i);
             if (!instalment.dueDate().isAfter(businessDate)) {
                 final Money penalty = penalties.penaltyFor(loanId, instalment.sequence(), businessDate);
-                if (!penalty.isZero() || !interestOwed.isZero() || !principalOwed.isZero()) {
+                if (!penalty.isZero() || !interestOwed[i].isZero() || !principalOwed[i].isZero()) {
                     due.add(new InstalmentDue(instalment.sequence(), instalment.dueDate(),
-                        penalty, Money.ZERO, interestOwed, principalOwed));
+                        penalty, Money.ZERO, interestOwed[i], principalOwed[i]));
                 }
             }
         }
