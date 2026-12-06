@@ -3,10 +3,13 @@ package pk.edu.giki.microlend.reporting;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
+import pk.edu.giki.microlend.ledger.EntryType;
 import pk.edu.giki.microlend.ledger.LedgerEntry;
 import pk.edu.giki.microlend.ledger.LedgerReader;
 
@@ -16,14 +19,24 @@ import pk.edu.giki.microlend.ledger.LedgerReader;
  * <p>It reads only through {@link LedgerReader}, the read-only role (M1 section 4.4, interface
  * segregation), so a report can never write to the ledger.</p>
  *
- * <p><b>Reading of "running balance".</b> BR-35 does not define it. The balance here is the
- * total of the debit column less the total of the credit column over every entry so far, shown
- * as an amount on the larger side ({@link Balance}). Because each posting is balanced (BR-23),
- * the balance returns to nil after a whole posting. Entries before the range make up the opening
- * balance. The range is inclusive at both ends. An entry's day is its posting instant in the
- * renderer's time zone. These readings are proposals for the team to confirm.</p>
+ * <p><b>Reading of "running balance" (DEF-028, CAPA-011).</b> Every real ledger posting is a
+ * balanced pair (BR-23) with a customer-facing leg and an internal counterpart leg (for example
+ * {@code PAYMENT_RECEIVED} against the repayment tier credits, or {@code PENALTY_INCOME}
+ * against {@code PENALTY_ACCRUAL}). Every entry in the inclusive date range is listed, while
+ * the running balance (debits less credits on the larger side, {@link Balance}) sums only
+ * customer-facing entries and their reversals. Entries before the range make up the opening
+ * balance, and an entry's day is its posting instant in the renderer's time zone.</p>
  */
 public final class StatementRenderer {
+
+    private static final Set<EntryType> CUSTOMER_FACING = EnumSet.of(
+        EntryType.PRINCIPAL_DISBURSEMENT,
+        EntryType.PENALTY_ACCRUAL,
+        EntryType.PENALTY_REPAYMENT,
+        EntryType.PRINCIPAL_REPAYMENT,
+        EntryType.ADVANCE_CREDIT,
+        EntryType.REBATE_REFUND_DUE,
+        EntryType.PRINCIPAL_WRITTEN_OFF);
 
     private final LedgerReader ledger;
     private final ZoneId zone;
@@ -62,7 +75,7 @@ public final class StatementRenderer {
         Money debits = Money.ZERO;
         Money credits = Money.ZERO;
         for (LedgerEntry entry : entries) {
-            if (dayOf(entry).isBefore(from)) {
+            if (dayOf(entry).isBefore(from) && isCustomerFacing(entry)) {
                 debits = debits.plus(entry.debit());
                 credits = credits.plus(entry.credit());
             }
@@ -72,8 +85,10 @@ public final class StatementRenderer {
         for (LedgerEntry entry : entries) {
             final LocalDate day = dayOf(entry);
             if (!day.isBefore(from) && !day.isAfter(to)) {
-                debits = debits.plus(entry.debit());
-                credits = credits.plus(entry.credit());
+                if (isCustomerFacing(entry)) {
+                    debits = debits.plus(entry.debit());
+                    credits = credits.plus(entry.credit());
+                }
                 lines.add(new StatementLine(entry, Balance.of(debits, credits)));
             }
         }
@@ -83,5 +98,12 @@ public final class StatementRenderer {
 
     private LocalDate dayOf(final LedgerEntry entry) {
         return entry.postedAt().atZone(zone).toLocalDate();
+    }
+
+    private static boolean isCustomerFacing(final LedgerEntry entry) {
+        if (entry.isReversal()) {
+            return entry.reverses().map(StatementRenderer::isCustomerFacing).orElse(false);
+        }
+        return CUSTOMER_FACING.contains(entry.type());
     }
 }

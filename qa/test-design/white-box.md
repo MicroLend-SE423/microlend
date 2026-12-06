@@ -1,8 +1,9 @@
-# MicroLend - White-Box Test Design (M2)
+# MicroLend - White-Box Test Design (M2, updated for M3)
 
-**Deliverable:** SE431 M2, "White-box test design" · **Document lead:** Muhammad Ibrahim (M2 Team Lead)
+**Deliverable:** SE431 M2, "White-box test design"; at M3 the basis paths are executed against the final build in `qa/test-execution-report.md` · **Document lead:** Muhammad Ibrahim (M2 Team Lead; M3 document lead, D-06)
 **Code baseline:** sections 2 to 5 drawn on `feature/ledger-entry` at `701c161` (14 Nov 2026: ledger queue L-01 to L-19 plus the two static-analysis fixes); sections 6 and 7 on `feature/delinquency-origination-import` at `7784a6a` (21 Nov 2026). All six methods were re-checked at code head `4067d2f` on 21 Nov: source, JaCoCo complexity and branch coverage unchanged.
-**Tools:** CFGs drawn by hand from the source; complexity cross-checked with JaCoCo 0.8 (`build/reports/jacoco/test/jacocoTestReport.xml`, `COMPLEXITY` counter) and PMD 7.7.0 (`CyclomaticComplexity` rule).
+**M3:** sections 9 and 10 (two methods added) drawn on `develop` at `c366a67` (5 Dec 2026); the six M2 methods re-checked there, with a mutation check of their tests (section 11). All eight methods re-checked on the final build, `develop` at `30dadcd` (6 Dec 2026): PR #29 changed only the Javadoc of `CoreRepaymentPoster`, and PR #31 changed `EndOfDayEngine.process`, not `collect`; complexity, branch coverage and mutation results are unchanged (section 11.1).
+**Tools:** CFGs drawn by hand from the source; complexity cross-checked with JaCoCo 0.8 (0.8.12 at M3; `build/reports/jacoco/test/jacocoTestReport.xml`, `COMPLEXITY` counter) and PMD 7.7.0 (`CyclomaticComplexity` rule). M3 adds PIT mutation testing (Gradle plugin `info.solidsoft.pitest` 1.15.0; `build/reports/pitest/mutations.xml`).
 
 ## 1. Method
 
@@ -20,21 +21,29 @@ These are the most complex methods on the money path. The four ledger methods ar
 | `CoreRepaymentPoster.post(RepaymentCommand)` | FR-16, FR-19, QR-03 (BR-21, BR-23, BR-24, BR-26) | The one place a repayment changes both the ledger and the loan; its failure paths decide whether the ledger stays balanced (section 5) |
 | `DelinquencyClassifier.classify(int)` | FR-23 (BR-30); feeds FR-24 (BR-31) and FR-27 (BR-34) | Puts every loan in a bucket each night. A wrong boundary misstates the provision and raises or misses classification alerts (section 6) |
 | `EndOfDayEngine.collect(LocalDate, Map)` | FR-26, FR-27, FR-25 (BR-32, BR-33, BR-34); QR-06 | Turns the results of the concurrent tasks into the run's report: recorded, already recorded, failed, changed classification, due for write-off (section 7) |
+| `PenaltyOwingInstalmentsDueSource.unpaidPenalty(List<LedgerEntry>)` | FR-13 (BR-18, BR-24) | M3 money-path code (PR #20): decides how much accrued penalty a payment must clear first. A reversal counted with the wrong sign over- or under-charges the borrower (section 9) |
+| `ScheduleAssembler.assemble(Money, List, List, List, Money)` | FR-11, FR-12, FR-10 (BR-14, BR-16, BR-13) | Every schedule passes through it: it puts the rounding residue on the final instalment and the grace interest on the first. Named at M2 as an M3 target when `products` arrived (section 10) |
+
+At M3 the last two methods above were added: the first is money-path code written at M3 that no design covered; the second was promised in section 8. `LoanProduct.generateSchedule`, also named there, has no decision of its own (JaCoCo complexity 1 in both overloads at `c366a67`): its one path runs in every schedule test, and its decisions sit in `ScheduleAssembler` and the calculators.
 
 The SE431 PDF prints the four methods with a drawn CFG (sections 2, 5, 6 and 7); the two guard-run methods, `LoanAccount.restore` and `LedgerEntry.requireValid` (sections 3 and 4, basis paths and V(G) in the table below), are in this file only.
 
 ### Complexity summary
 
-| Method | P (simple decisions) | E | N | V(G) = E - N + 2 | JaCoCo | PMD 7.7.0 | Branch coverage (JaCoCo) |
-|---|---|---|---|---|---|---|---|
-| `RepaymentAllocator.allocate` | 9 | 26 | 18 | **10** | 10 | 13 | 18 / 18 |
-| `LoanAccount.restore` | 7 | 20 | 14 | **8** | 8 | 13 | 14 / 14 |
-| `LedgerEntry.requireValid` | 5 | 16 | 12 | **6** | 6 | 11 | 10 / 10 |
-| `CoreRepaymentPoster.post` | 5 (4 are exception exits) | 16 | 12 | **6** | 2 | below threshold | 2 / 2 |
-| `DelinquencyClassifier.classify` | 5 | 16 | 12 | **6** | 6 | below threshold | 10 / 10 |
-| `EndOfDayEngine.collect` | 6 (2 are exception exits) | 17 | 12 | **7** | 5 | below threshold | 8 / 8 |
+| Method | P (simple decisions) | E | N | V(G) = E - N + 2 | JaCoCo (M2) | PMD 7.7.0 (M2) | Branch coverage (M2) | JaCoCo at `c366a67` | Branch coverage at `c366a67` |
+|---|---|---|---|---|---|---|---|---|---|
+| `RepaymentAllocator.allocate` | 9 | 26 | 18 | **10** | 10 | 13 | 18 / 18 | 10 | 18 / 18 |
+| `LoanAccount.restore` | 7 | 20 | 14 | **8** | 8 | 13 | 14 / 14 | 1, plus 2 and 5 in its helpers | none in `restore`; helpers 2 / 2 and 8 / 8 |
+| `LedgerEntry.requireValid` | 5 | 16 | 12 | **6** | 6 | 11 | 10 / 10 | 2, plus 2 in its helper | 2 / 2; helper 2 / 2 |
+| `CoreRepaymentPoster.post` | 5 (4 are exception exits) | 16 | 12 | **6** | 2 | below threshold | 2 / 2 | 2 | 2 / 2 |
+| `DelinquencyClassifier.classify` | 5 | 16 | 12 | **6** | 6 | below threshold | 10 / 10 | 6 | 10 / 10 |
+| `EndOfDayEngine.collect` | 6 (2 are exception exits) | 17 | 12 | **7** | 5 | below threshold | 8 / 8 | 5 | 8 / 8 |
+| `PenaltyOwingInstalmentsDueSource.unpaidPenalty` | 7 | 22 | 16 | **8** | - | - | - | 8 | 13 / 14 |
+| `ScheduleAssembler.assemble` | 6 | 20 | 15 | **7** | - | - | - | 7 (5-argument overload) | 12 / 12 |
 
 PMD's figure exceeds the graph value by each method's `throw` count (3, 5 and 5), consistent with PMD counting a `throw` as a decision; basis paths use the graph value. JaCoCo omits the exception exits of `post` and `collect` (section 5.1). M1 RTM estimates: allocator "CC about 11" (built: 10), `classify` "about 6" (built: 6).
+
+At M3, PR #30 moved the guards of `restore` and `requireValid` into helpers (section 11.1). Read as one unit with its helpers, each method still has 7 and 5 simple decisions, so V(G) stays 8 and 6 and the basis paths and tests of sections 3 and 4 still apply; JaCoCo now counts complexity per method, and PMD reports neither. The two methods added at M3 are below PMD's threshold. `ScheduleAssembler.assemble` has a 4-argument overload that only delegates (complexity 1); a tool that adds overloads together reports 8 for it.
 
 ---
 
@@ -154,6 +163,8 @@ There are 7 decision nodes, 5 throw nodes, the return and the exit (N = 14). N4F
 
 JaCoCo reports 14 of 14 branches covered.
 
+M3: since PR #30 (`0e51f2f`) N1 to N3 are three calls of `requirePresent`, and N4 to N7 sit in `requireClosureDateMatchesStatus`, which tests `status == ACTIVE` against `closedOn != null` and then picks the message. The unit still has 7 decisions, and BP-1 to BP-8 reach the same exceptions through the same tests. PIT found BP-3's input too weak (section 11.1).
+
 ---
 
 ## 4. `LedgerEntry.requireValid`
@@ -170,6 +181,8 @@ Source: `src/main/java/pk/edu/giki/microlend/ledger/LedgerEntry.java`. Five sequ
 | BP-6 | amount 0.00 | | `InvalidLedgerEntryException` ("must move money") | `rejectsZeroAmount` |
 
 JaCoCo: 10 of 10 branches covered; the class as a whole 37 of 44 (gaps in `equals` and `reversalOf`, section 8).
+
+M3: since PR #30 the four null guards are calls of one `requirePresent` helper and the zero-amount check stays in `requireValid` (JaCoCo 2 and 2). The six paths and tests are unchanged, and PIT kills every mutant of both methods (section 11.1).
 
 ---
 
@@ -353,7 +366,7 @@ Baseline: one loan, recorded, no classification change, no write-off.
 | BP-4 | P3: `InterruptedException` | the thread calling `run` is interrupted while it waits | interrupt flag restored; `IllegalStateException` naming the business date | **Not automated** (gap below) |
 | BP-5 | P4 T | second run for the same date, or a run for an earlier date after a later one | counted as already recorded; nothing written (BR-33) | `idempotentPerBusinessDate`, `earlierDateAfterALaterRunIsSkipped` |
 | BP-6 | P5 T | yesterday Watch, today 31 days (Substandard); and Substandard to Watch | one `ClassificationChangeEvent` each; none for Watch to Watch (BR-34) | `classificationChangeEvents` |
-| BP-7 | P6 T | 181 days past due | loan listed in `writeOffsDue` (BR-32) | `writeOffDueIsReported` |
+| BP-7 | P6 T | 181 days past due | loan listed in `writeOffsDue` and written off (BR-32; PR #31) | `writesOffALoanMoreThan180DaysPastDue` |
 
 `ConcurrentTellerAndEndOfDayTest.tellersAndEndOfDayTogether` runs BP-1 for 5 loans on SQLite while four teller threads post to the same loans.
 
@@ -361,7 +374,7 @@ Baseline: one loan, recorded, no classification change, no write-off.
 
 ## 8. Coverage baseline and gaps (M2)
 
-`./gradlew clean build jacocoTestReport` on the 22 Nov build (`develop` at `e7ecce6`, with `products` and `reporting`): 492 tests in 69 test classes, 0 failures, 0 skipped. Report-level counters of `jacocoTestReport.xml`:
+`./gradlew clean build jacocoTestReport` on the 22 Nov build (`develop` at `e7ecce6`, with `products` and `reporting`): 492 tests in 69 JUnit result files (one per test class, `@Nested` classes reported separately), 0 failures, 0 skipped. Report-level counters of `jacocoTestReport.xml`:
 
 | Counter | Covered / total | % |
 |---|---|---|
@@ -392,3 +405,246 @@ Open gaps (they feed `qa/defect-log.md` only if a test reveals a fault):
 - `MicroLendApplication.main` (15 lines, 4 branches): no test; exercised by hand with `./gradlew run`.
 - `persistence`: most of the 30 uncovered lines are `catch (SQLException)` blocks translating storage failures into `PersistenceException`, plus `SqliteDatabase.closeQuietly`.
 - `products` and `reporting` arrived after this selection was made; `LoanProduct.generateSchedule` and `ScheduleAssembler.assemble` get white-box designs at M3.
+
+---
+
+## 9. `PenaltyOwingInstalmentsDueSource.unpaidPenalty`
+
+Source: `src/main/java/pk/edu/giki/microlend/PenaltyOwingInstalmentsDueSource.java` (Muhammad Ibrahim; PR #20, red `080da1f`, green `67c55b9`). The class is a Decorator over the schedule's instalment source: `owing` adds the loan's unpaid penalty to the oldest instalment due, so the BR-18 waterfall clears it first. `unpaidPenalty` reads that amount from the loan's ledger lines: penalty accrued less penalty repaid, each net of its reversals (BR-24). Drawn at `c366a67`.
+
+### 9.1 Nodes
+
+| Node | Statement(s) | Decision |
+|---|---|---|
+| N1 | `accrued` and `repaid` start at 0.00; `for (line : lines)`, has next? | P1 |
+| N2 | `reversal = line.isReversal()`; `reversal ?` | P2 |
+| N3 | `type` = the reversed entry's type | |
+| N4 | `type = line.type()` | |
+| N5 | `if (type == PENALTY_ACCRUAL)` | P3 |
+| N6 | `reversal ?` | P4 |
+| N7 | `accrued = accrued - amount` | |
+| N8 | `accrued = accrued + amount` | |
+| N9 | `else if (type == PENALTY_REPAYMENT)` | P5 |
+| N10 | `reversal ?` | P6 |
+| N11 | `repaid = repaid - amount` | |
+| N12 | `repaid = repaid + amount` | |
+| N13 | `accrued.isGreaterThan(repaid) ?` | P7 |
+| N14 | `return accrued - repaid` | |
+| N15 | `return Money.ZERO` | |
+| N16 | exit | |
+
+N3 falls back to the `REVERSAL` type when a reversal carries no original entry. That fallback is an `Optional` call, not a bytecode branch, and it is not reachable from the SQLite reader, which always attaches the original (`SqliteLedgerRepository.toEntry`), so it is not drawn as a decision.
+
+### 9.2 CFG
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "28px"}, "flowchart": {"rankSpacing": 26, "nodeSpacing": 20}} }%%
+flowchart TD
+    N1{"N1"} -->|yes| N2{"N2"}
+    N1 -->|no| N13{"N13"}
+    N2 -->|T| N3["N3"]
+    N2 -->|F| N4["N4"]
+    N3 --> N5{"N5"}
+    N4 --> N5
+    N5 -->|T| N6{"N6"}
+    N5 -->|F| N9{"N9"}
+    N6 -->|T| N7["N7"]
+    N6 -->|F| N8["N8"]
+    N7 --> N1
+    N8 --> N1
+    N9 -->|T| N10{"N10"}
+    N9 -->|F| N1
+    N10 -->|T| N11["N11"]
+    N10 -->|F| N12["N12"]
+    N11 --> N1
+    N12 --> N1
+    N13 -->|T| N14["N14"]
+    N13 -->|F| N15["N15"]
+    N14 --> N16(("N16"))
+    N15 --> N16
+```
+
+### 9.3 Cyclomatic complexity, computed two ways
+
+- **From the graph:** the 7 decision nodes have 2 out-edges each (14); N3, N4, N7, N8, N11, N12, N14 and N15 have 1 each (8). E = 22, N = 16, so **V(G) = 22 - 16 + 2 = 8**.
+- **From the decisions:** P = 7 simple decisions (P1 to P7, none compound), so **V(G) = P + 1 = 8**.
+
+JaCoCo agrees (8), with 13 of 14 branches covered at `c366a67`: the missed branch is P6 true, a reversed penalty repayment (line 74). P4 and P6 test the same `reversal` value as P2, so a path that takes P2 one way and P4 or P6 the other is infeasible; no basis path below needs one.
+
+### 9.4 Basis paths and test cases
+
+Baseline: one ledger line that is neither a penalty line nor a reversal. The eight paths are linearly independent: written as sums of the two exits (P7 true or false) and the six feasible loop-body cycles, each can be recovered from the others by elimination, and together they cover all 14 branches.
+
+| Path | Decisions, line by line | Ledger lines read (PKR) | Expected | Automated test |
+|---|---|---|---|---|
+| BP-1 | payment: P2 F, P3 F, P5 F; then P1 no, P7 F | one `PAYMENT_RECEIVED` debit of 100.00 | no penalty; instalments returned unchanged | `PenaltyOwingInstalmentsDueSourceTest.noPenalty` |
+| BP-2 | P1 no at once; P7 F | none | no penalty | **Not automated**: `PenaltyOwingInstalmentsDueSourceTest.paymentClearsPenaltyFirst` runs it (its end-of-day run reads the loan, through the production wiring, before any line exists) but asserts nothing about that read |
+| BP-3 | accrual: P2 F, P3 T, P4 F; income: P3 F, P5 F; then P7 T | the `PENALTY_ACCRUAL` and `PENALTY_INCOME` pair an end-of-day run writes | the accrued amount is owed on the oldest instalment, and the next payment pays exactly that much penalty | `PenaltyOwingInstalmentsDueSourceTest.paymentClearsPenaltyFirst` |
+| BP-4 | accrual: P3 T, P4 F; its reversal: P2 T, P3 T, P4 T; then P7 F | accrual 300.00 and its reversal | no penalty (BR-24) | `PenaltyOwingInstalmentsDueSourceTest.reversedAccrualIsNotOwed` |
+| BP-5 | accrual: P3 T, P4 F; income: P3 F, P5 F; repayment: P5 T, P6 F; then P7 T | accrual 300.00, income 300.00, `PENALTY_REPAYMENT` 100.00 | 200.00 on the oldest instalment, none on the next | `PenaltyOwingInstalmentsDueSourceTest.unpaidPenaltyOnOldestInstalment` |
+| BP-6 | BP-5's lines, then the repayment's reversal: P2 T, P5 T, P6 T; then P7 T | BP-5's lines and the reversal of the 100.00 repayment, as `CoreRepaymentPoster` writes it when the loan save fails (QR-03) | 300.00 owed again | **Not automated** |
+| BP-7 | payment: P2 F, P3 F, P5 F; its reversal: P2 T, P3 F, P5 F; then P7 F | `PAYMENT_RECEIVED` 100.00 and its reversal | no penalty | **Not automated** |
+| BP-8 | accrual: P3 T, P4 F; repayment: P5 T, P6 F; then P7 F | accrual 300.00, repayment 300.00 | no penalty, and never a negative amount | **Not automated** |
+
+BP-6 and BP-7 are what a posting compensated after a failed loan save leaves on the ledger, so a test that pays again after a failed loan save, through the production wiring, would automate both. PIT killed all 7 mutants of the method at `c366a67`; its default mutators do not alter the `minus` call that only BP-6 runs.
+
+---
+
+## 10. `ScheduleAssembler.assemble`
+
+Source: `src/main/java/pk/edu/giki/microlend/products/ScheduleAssembler.java` (Hassan Khalid, `37eb555`; unchanged since M2), the 5-argument overload; the 4-argument overload passes zero extra interest to it. It makes a schedule exact: the principal residue goes to the final instalment (BR-14), there is one instalment per due date (BR-16), and grace-period interest is added to the first instalment (BR-13). Drawn at `c366a67`.
+
+### 10.1 Nodes
+
+| Node | Statement(s) | Decision |
+|---|---|---|
+| N1 | `count = dueDates.size()`; `if (principals.size() != count` | P1 |
+| N2 | second operand of the OR: `interests.size() != count` | P2 |
+| N3 | `throw InvalidScheduleException` (one principal and one interest per due date) | |
+| N4 | `principalBeforeLast` = 0.00; `for (i = 0; i < count - 1; i++)`, has next? | P3 |
+| N5 | `i == 0 ?` | P4 |
+| N6 | `interest = interests[0] + firstInstalmentExtraInterest` | |
+| N7 | `interest = interests[i]` | |
+| N8 | add instalment `i + 1`; `principalBeforeLast += principals[i]` | |
+| N9 | `if (principalBeforeLast.isGreaterThan(principal))` | P5 |
+| N10 | `throw InvalidScheduleException` (principal before the final instalment exceeds the principal lent) | |
+| N11 | `count == 1 ?` | P6 |
+| N12 | `lastInterest = interests[0] + firstInstalmentExtraInterest` | |
+| N13 | `lastInterest = interests[count - 1]` | |
+| N14 | add the final instalment with `principal - principalBeforeLast`; `return new Schedule(...)` | |
+| N15 | exit | |
+
+### 10.2 CFG
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "28px"}, "flowchart": {"rankSpacing": 26, "nodeSpacing": 20}} }%%
+flowchart TD
+    N1{"N1"} -->|T| N3["N3"]
+    N1 -->|F| N2{"N2"}
+    N2 -->|T| N3
+    N2 -->|F| N4{"N4"}
+    N4 -->|T| N5{"N5"}
+    N5 -->|T| N6["N6"]
+    N5 -->|F| N7["N7"]
+    N6 --> N8["N8"]
+    N7 --> N8
+    N8 --> N4
+    N4 -->|F| N9{"N9"}
+    N9 -->|T| N10["N10"]
+    N9 -->|F| N11{"N11"}
+    N11 -->|T| N12["N12"]
+    N11 -->|F| N13["N13"]
+    N12 --> N14["N14"]
+    N13 --> N14
+    N3 --> N15(("N15"))
+    N10 --> N15
+    N14 --> N15
+```
+
+### 10.3 Cyclomatic complexity, computed two ways
+
+- **From the graph:** the 6 decision nodes have 2 out-edges each (12); N3, N6, N7, N8, N10, N12, N13 and N14 have 1 each (8). E = 20, N = 15, so **V(G) = 20 - 15 + 2 = 7**.
+- **From the decisions:** P = 6 simple decisions (the OR at N1 and N2 split in two), so **V(G) = P + 1 = 7**.
+
+JaCoCo agrees for this overload (7; 12 of 12 branches covered at `c366a67`). PMD does not report it.
+
+### 10.4 Basis paths and test cases
+
+Baseline BP-1: three due dates and no error. Each later path changes one decision of a path already listed.
+
+| Path | Decisions | Input (PKR) | Expected | Automated test |
+|---|---|---|---|---|
+| BP-1 | P1 F, P2 F; loop with P4 T, then P4 F; P5 F; P6 F | 100.00 lent; 3 dates; principals 33.33 each; interest 1.00 each | final principal 33.34; total principal 100.00 | `ScheduleAssemblerTest.residueAddedToFinal`; also `overshootTakenFromFinal`, `sequencesAndDates`, `extraFirstInterest` |
+| BP-2 | P1 T | 3 dates, 2 principals | `InvalidScheduleException` | `ScheduleAssemblerTest.countMustMatch` (first case) |
+| BP-3 | P1 F, P2 T | 3 dates, 3 principals, 1 interest | `InvalidScheduleException` | `ScheduleAssemblerTest.countMustMatch` (second case) |
+| BP-4 | as BP-1, then P5 T | 0.80 lent; principals 0.50 each | `InvalidScheduleException` | `ScheduleAssemblerTest.impossibleResidue` |
+| BP-5 | P3 F at once; P6 T | one due date (tenure 1) | the single instalment carries all the principal, and the first interest plus any grace interest | `LoanProductTest.sumInvariant` (its tenure-1 rows; no test adds grace interest to a one-instalment schedule) |
+| BP-6 | loop once, with P4 T only; P5 F; P6 F | 1,200.00 at 12% reducing balance over 2 months | final principal 602.99 (the residue), interest 6.03 | `LoanProductTest.reducingBalanceSchedule` |
+| BP-7 | P3 F at once; P6 F | no due dates | **Infeasible as drawn**: with no dates N13 reads `interests.get(-1)` and throws `IndexOutOfBoundsException` before N14. `DueDateCalculator` refuses a count below 1 (SA-30), so `LoanProduct` never passes empty lists | n/a (by inspection) |
+
+BP-7 is the seventh basis vector, as BP-10 was for `allocate`. It shows one weakness: a direct caller passing empty lists gets an `IndexOutOfBoundsException`, not the `InvalidScheduleException` the Javadoc promises for bad input (observation for the owner; no defect logged, as no product can reach it). PIT killed all 13 mutants of the two overloads at `c366a67`.
+
+---
+
+## 11. M3 re-check, mutation check and coverage (`c366a67`)
+
+Measured on `develop` at `c366a67` (5 Dec 2026, PRs #16 to #37 merged) in a clean checkout with JDK 21:
+
+```powershell
+.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain   # tests, Checkstyle, JaCoCo, gate, PMD
+.\gradlew.bat pitest                                                                 # build/reports/pitest/mutations.xml
+```
+
+### 11.1 The M2 methods at M3
+
+| Method | Source since M2 | JaCoCo, M2 -> `c366a67` | PIT mutants killed | What it shows |
+|---|---|---|---|---|
+| `RepaymentAllocator.allocate` | unchanged | 10 -> 10; 18 / 18 branches | 13 of 14 | The survivor turns `<` into `<=` at line 71 (`remaining.compareTo(owed) < 0`). When the two amounts are equal both arms pay the same, so the mutant is equivalent |
+| `LoanAccount.restore` | guards extracted (PR #30, `0e51f2f`); `writeOff` added to the class (PR #26) | 8 -> 1, with helpers `requirePresent` 2 and `requireClosureDateMatchesStatus` 5; helper branches 2 / 2 and 8 / 8 | 4 of 5; helpers 1 of 1 and 3 of 4 | A test gap: removing the status check (line 60) leaves every test green, because BP-3's input (status null, no closure date) also breaks the closure-date rule, which throws the same exception type. A BP-3 input with a closure date (status null, closed on 2026-11-01) tells the two apart; without the check, that call would build an account with no status. The helper's survivor (line 77) swaps the two messages, which no test asserts |
+| `LedgerEntry.requireValid` | guards extracted (PR #30) | 6 -> 2, with helper `requirePresent` 2; 2 / 2 and 2 / 2 | 5 of 5; helper 1 of 1 | Each basis path's test still fails if its guard is removed |
+| `CoreRepaymentPoster.post` | unchanged; `linesFor` gained the BR-22 rebate pair (PR #27) | 2 -> 2; 2 / 2 | 5 of 7 | Both survivors follow from the design. Removing `requireBalanced` (line 89) is section 5.3's unreachable failure. Removing `ensureAcceptsPayment` (line 75) changes nothing a test can see, because `applyAllocation` (line 80) makes the same BR-26 check before anything is written; BP-3 still holds, and N3 stands for both checks |
+| `DelinquencyClassifier.classify` | unchanged | 6 -> 6; 10 / 10 | 14 of 14 | Every BR-30 boundary is pinned |
+| `EndOfDayEngine.collect` | unchanged | 5 -> 5; 8 / 8 | 6 of 7 | The uncovered mutant (line 148, the re-interrupt) is on BP-4, still not automated |
+
+Across the eight methods and the PR #30 helpers PIT made 78 mutants: 72 killed, 5 survived (3 equivalent or explained by the design, 2 test gaps in `restore`), 1 not covered. For the whole build: 803 mutants, 740 killed (92%, counting the 5 that timed out, as PIT does), 37 survived, 26 not covered; test strength 95%; line coverage of the mutated classes 1,850 / 1,939 (95%). Earlier runs: `4f8c364` 701 mutants, 92% killed; `8454eb3` 783 mutants, 91.3% killed.
+
+**Final build (`30dadcd`, 6 Dec).** No source line of the eight methods or the PR #30 helpers changed after `c366a67`. JaCoCo and PIT give the same figures as in the table for every method, and the same 78 mutants with the same outcomes; only line numbers moved, because Javadoc lines were added above them (the `CoreRepaymentPoster.post` survivors are now at lines 77 and 91; the uncovered re-interrupt of `collect` at line 158). `PenaltyOwingInstalmentsDueSource.unpaidPenalty` keeps 13 of 14 branches and 7 of 7 mutants killed, and `ScheduleAssembler.assemble` 12 of 12 branches. For the whole build: 868 mutants, 797 killed (92%, counting the 5 that timed out), 39 survived, 32 not covered; test strength 95%; line coverage of the mutated classes 2,028 / 2,129 (95%).
+
+### 11.2 Coverage at M3
+
+`./gradlew clean build` on `c366a67`: 554 tests in 83 JUnit result files, 0 failures, 0 skipped; `coverageGate` (branch coverage at least 60%) passed. Report-level counters of `jacocoTestReport.xml`:
+
+| Counter | Covered / total | % |
+|---|---|---|
+| Lines | 1,957 / 2,045 | 95.7 |
+| Branches | 642 / 742 | 86.5 |
+| Methods | 449 / 452 | 99.3 |
+
+By package (lines; branches):
+
+| Package | Lines | Branches |
+|---|---|---|
+| `origination` | 235 / 240 | 119 / 144 |
+| `delinquency` | 148 / 152 | 53 / 54 |
+| `ledger` | 464 / 475 | 157 / 180 |
+| `ledger.importing` | 106 / 109 | 33 / 36 |
+| `common` | 67 / 69 | 24 / 26 |
+| `products` | 212 / 221 | 90 / 110 |
+| `reporting` | 65 / 65 | 16 / 16 |
+| `persistence` | 393 / 424 | 90 / 104 |
+| `web` | 186 / 188 | 39 / 42 |
+| root (`CompositionRoot`, `MicroLendApplication`, the instalment sources and the `products` adapters) | 81 / 102 | 21 / 30 |
+
+Final build: `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest` on `docs/m3-records` at `9ccfcaa` (the code of `develop` at `30dadcd`): 609 tests, 0 failures, 0 skipped; `coverageGate` passed.
+
+| Counter | Covered / total | % |
+|---|---|---|
+| Lines | 2,134 / 2,230 | 95.7 |
+| Branches | 688 / 786 | 87.5 |
+| Methods | 488 / 497 | 98.2 |
+
+| Package | Lines | Branches |
+|---|---|---|
+| `origination` | 237 / 242 | 121 / 146 |
+| `delinquency` | 155 / 159 | 55 / 56 |
+| `ledger` | 468 / 481 | 157 / 180 |
+| `ledger.importing` | 113 / 116 | 35 / 38 |
+| `common` | 72 / 74 | 28 / 30 |
+| `products` | 224 / 233 | 91 / 110 |
+| `reporting` | 65 / 65 | 16 / 16 |
+| `persistence` | 433 / 466 | 99 / 112 |
+| `web` | 245 / 247 | 45 / 48 |
+| root (as above) | 122 / 147 | 41 / 50 |
+
+### 11.3 Gaps at M3
+
+They feed `qa/defect-log.md` only if a test reveals a fault, as at M2.
+
+- `EndOfDayEngine.collect`: BP-2 and BP-4 still have no test (lines 147 to 149 uncovered); `EndOfDayEngine.process` still has the one unexecuted branch named in section 8.
+- `LoanAccount.restore`: BP-3's input should carry a closure date (11.1). Owner: Tughral Hussain.
+- `PenaltyOwingInstalmentsDueSource.unpaidPenalty`: BP-2, BP-6, BP-7 and BP-8 not automated; BP-6 and BP-7 matter most, as they follow a failed posting (9.4). Owner: Muhammad Ibrahim.
+- `ScheduleAssembler.assemble`: no test gives a one-instalment schedule grace interest (BP-5); empty lists give `IndexOutOfBoundsException` (BP-7). Owner: Hassan Khalid.
+- `LedgerEntry`: the same 7 unexecuted branches as at M2 (`equals` 12 of 18, `reversalOf` 7 of 8).
+- `MicroLendApplication.main`: no test; its 8 PIT mutants are all uncovered.
+- `persistence`: 31 uncovered lines, mostly `catch (SQLException)` translations, as at M2.
+- `origination`: 25 of 144 branches uncovered, mostly in the guard runs of the M3 value types (`OpenedLoan` constructor 10 of 18, `NewLoanRequest` 7 of 12, `Borrower` 8 of 12, `LoanApplication` 11 of 14).

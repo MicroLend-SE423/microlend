@@ -1,10 +1,13 @@
 package pk.edu.giki.microlend.products;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import pk.edu.giki.microlend.common.Money;
 
 /**
- * The repayment schedule of one loan: its instalments in order.
+ * The repayment schedule of one loan: its instalments in order, and optionally the disbursement
+ * date that begins the first interest period (BR-13, BR-22).
  *
  * <p>Immutable. {@link #instalments()} returns an unmodifiable list, so no caller can change
  * what a loan owes by editing the list it was handed.</p>
@@ -12,15 +15,28 @@ import pk.edu.giki.microlend.common.Money;
 public final class Schedule {
 
     private final List<Instalment> instalments;
+    private final LocalDate disbursedOn;
 
     /**
-     * Creates a schedule.
+     * Creates a schedule without an explicit disbursement date.
      *
      * @param instalments the instalments in order; copied, so later changes to the argument do
      *     not affect the schedule
      * @throws InvalidScheduleException if the list is null, empty, or holds a null element
      */
     public Schedule(final List<Instalment> instalments) {
+        this(instalments, null);
+    }
+
+    /**
+     * Creates a schedule with its disbursement date.
+     *
+     * @param instalments the instalments in order; copied, so later changes to the argument do
+     *     not affect the schedule
+     * @param disbursedOn the disbursement date, or null if not recorded
+     * @throws InvalidScheduleException if the list is null, empty, or holds a null element
+     */
+    public Schedule(final List<Instalment> instalments, final LocalDate disbursedOn) {
         if (instalments == null || instalments.isEmpty()) {
             throw new InvalidScheduleException("a schedule needs at least one instalment");
         }
@@ -30,6 +46,7 @@ public final class Schedule {
             }
         }
         this.instalments = List.copyOf(instalments);
+        this.disbursedOn = disbursedOn;
     }
 
     /**
@@ -39,6 +56,15 @@ public final class Schedule {
      */
     public List<Instalment> instalments() {
         return instalments;
+    }
+
+    /**
+     * Returns the disbursement date that begins the first interest period, if recorded.
+     *
+     * @return the disbursement date, or empty when constructed without one
+     */
+    public Optional<LocalDate> disbursedOn() {
+        return Optional.ofNullable(disbursedOn);
     }
 
     /**

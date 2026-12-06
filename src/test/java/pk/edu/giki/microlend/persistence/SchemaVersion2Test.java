@@ -3,6 +3,7 @@ package pk.edu.giki.microlend.persistence;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -65,11 +66,11 @@ class SchemaVersion2Test {
     }
 
     @Test
-    @DisplayName("a new database is at version 2 and accepts PENALTY_INCOME")
+    @DisplayName("a new database is at the current version and accepts PENALTY_INCOME")
     void newDatabaseAcceptsPenaltyIncome() throws SQLException {
         final SqliteDatabase database = new SqliteDatabase("jdbc:sqlite:" + dir.resolve("new.db"));
         try (Connection connection = database.connect()) {
-            assertEquals(2, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             exec(connection, SEED_LOAN);
             exec(connection, insertEntry("PENALTY_ACCRUAL", 500, 0));
             exec(connection, insertEntry("PENALTY_INCOME", 0, 500));
@@ -104,7 +105,7 @@ class SchemaVersion2Test {
         }
 
         try (Connection connection = new SqliteDatabase(url).connect()) {
-            assertEquals(2, queryLong(connection, "PRAGMA user_version"));
+            assertEquals(SchemaMigrator.CURRENT_VERSION, queryLong(connection, "PRAGMA user_version"));
             assertEquals(2, queryLong(connection, "SELECT COUNT(*) FROM ledger_entry"));
             assertEquals(1, queryLong(connection,
                 "SELECT reverses_entry_id FROM ledger_entry WHERE id = 2"));
@@ -114,6 +115,31 @@ class SchemaVersion2Test {
                  ResultSet violations = statement.executeQuery("PRAGMA foreign_key_check")) {
                 assertFalse(violations.next());
             }
+        }
+    }
+
+    @Test
+    @DisplayName("DEF-023: an entry already reversed twice is named, and the database is left at version 1")
+    void doubleReversalIsReported() throws SQLException {
+        final String url = "jdbc:sqlite:" + dir.resolve("twice.db");
+        try (Connection raw = DriverManager.getConnection(url)) {
+            exec(raw, "PRAGMA foreign_keys = ON");
+            exec(raw, String.join(";", SchemaMigrator.VERSION_1));
+            exec(raw, "PRAGMA user_version = 1");
+            exec(raw, SEED_LOAN);
+            exec(raw, insertEntry("PAYMENT_RECEIVED", 500, 0));
+            exec(raw, reversalOf(1));
+            exec(raw, reversalOf(1));
+        }
+
+        final PersistenceException refused = assertThrows(PersistenceException.class,
+            () -> new SqliteDatabase(url).connect().close());
+
+        assertTrue(refused.getMessage().contains("ledger entry 1 is reversed 2 times"),
+            refused.getMessage());
+        try (Connection raw = DriverManager.getConnection(url)) {
+            assertEquals(1, queryLong(raw, "PRAGMA user_version"));
+            assertEquals(3, queryLong(raw, "SELECT COUNT(*) FROM ledger_entry"));
         }
     }
 }

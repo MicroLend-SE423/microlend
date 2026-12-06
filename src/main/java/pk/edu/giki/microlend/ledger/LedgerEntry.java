@@ -109,21 +109,19 @@ public final class LedgerEntry {
 
     private static void requireValid(final LoanId loanId, final EntryType type,
                                      final Money amount, final Instant postedAt) {
-        if (loanId == null) {
-            throw new InvalidLedgerEntryException("loan id is required");
-        }
-        if (type == null) {
-            throw new InvalidLedgerEntryException("entry type is required");
-        }
-        if (amount == null) {
-            throw new InvalidLedgerEntryException("amount is required");
-        }
-        if (postedAt == null) {
-            throw new InvalidLedgerEntryException("posting time is required");
-        }
+        requirePresent(loanId, "loan id is required");
+        requirePresent(type, "entry type is required");
+        requirePresent(amount, "amount is required");
+        requirePresent(postedAt, "posting time is required");
         if (amount.isZero()) {
             throw new InvalidLedgerEntryException(
                 "a ledger entry must move money; a zero " + type + " entry is not allowed");
+        }
+    }
+
+    private static void requirePresent(final Object value, final String message) {
+        if (value == null) {
+            throw new InvalidLedgerEntryException(message);
         }
     }
 
