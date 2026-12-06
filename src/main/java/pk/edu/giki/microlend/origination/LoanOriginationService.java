@@ -15,7 +15,8 @@ import pk.edu.giki.microlend.products.Schedule;
  *
  * <p>A rejection records nothing. The loan's rate is the product's base rate plus the grade's
  * spread (BR-09), stored with the loan and used to generate its schedule (contract C-3,
- * DEF-025).</p>
+ * DEF-025). The history read and the opening run as one unit in the loan book, so two
+ * applications at once from one customer cannot both pass BR-03 (DEF-048).</p>
  */
 public final class LoanOriginationService {
 
@@ -54,6 +55,11 @@ public final class LoanOriginationService {
         final LoanProduct product = products.find(request.productCode())
             .orElseThrow(() -> new InvalidLoanApplicationException(
                 "unknown product '" + request.productCode() + "'"));
+        return book.atomically(() -> decideAndOpen(request, product));
+    }
+
+    private OriginationOutcome decideAndOpen(final NewLoanRequest request,
+                                             final LoanProduct product) {
         final Decision decision = EligibilityEvaluator
             .standard(application -> monthlyInstalment(product, application))
             .evaluate(applicationFor(request, product));

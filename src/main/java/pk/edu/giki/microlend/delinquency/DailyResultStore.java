@@ -42,8 +42,9 @@ public interface DailyResultStore {
      * Records one loan's result for one business date: the snapshot, the day's ledger
      * lines and, for a write-off, the written-off account, all or nothing. A date already
      * recorded for the loan is left untouched, which makes the end-of-day run idempotent
-     * (BR-33). A write-off of a loan that changed since {@link #account} read it is
-     * refused, and nothing is recorded.
+     * (BR-33). A loan that is no longer active, because it closed after
+     * {@link #activeLoans} listed it, is left untouched too (DEF-049). A write-off of a loan
+     * that changed since {@link #account} read it is refused, and nothing is recorded.
      *
      * @param loanId the loan
      * @param businessDate the date processed
@@ -51,7 +52,8 @@ public interface DailyResultStore {
      * @param classification the classification on that date
      * @param lines the balanced penalty and write-off lines, empty when there are none
      * @param writeOff the account written off on this date, or empty
-     * @return true if recorded now, false if the date was already recorded
+     * @return true if recorded now, false if the date was already recorded or the loan is
+     *     no longer active
      */
     boolean record(LoanId loanId, LocalDate businessDate, int daysPastDue,
                    Classification classification, List<LedgerEntry> lines,
@@ -65,7 +67,8 @@ public interface DailyResultStore {
      * @param daysPastDue days past due on that date
      * @param classification the classification on that date
      * @param accruals the balanced penalty lines, empty when no penalty accrued
-     * @return true if recorded now, false if the date was already recorded
+     * @return true if recorded now, false if the date was already recorded or the loan is
+     *     no longer active
      */
     default boolean record(LoanId loanId, LocalDate businessDate, int daysPastDue,
                            Classification classification, List<LedgerEntry> accruals) {

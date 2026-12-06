@@ -30,6 +30,7 @@ import pk.edu.giki.microlend.common.LockRegistry;
 import pk.edu.giki.microlend.common.LoanId;
 import pk.edu.giki.microlend.common.Money;
 import pk.edu.giki.microlend.delinquency.Classification;
+import pk.edu.giki.microlend.delinquency.DailyResultStore;
 import pk.edu.giki.microlend.delinquency.DailySnapshot;
 import pk.edu.giki.microlend.delinquency.EndOfDayEngine;
 import pk.edu.giki.microlend.delinquency.EodReport;
@@ -223,5 +224,70 @@ class SqliteDailyResultStoreTest {
         assertEquals(0, next.recorded());
         assertEquals(lines, count("ledger_entry"));
         assertEquals(List.of(), store.activeLoans());
+    }
+
+    @Test
+    @DisplayName("DEF-049: a loan that is no longer active is not recorded, and nothing is written")
+    void closedLoanIsNotRecorded() throws SQLException {
+        final LoanId closed = LoanId.of("LN-9");
+
+        assertFalse(store.record(closed, DAY, 10, Classification.WATCH, penalty(closed, "5.00")));
+
+        assertEquals(0, count("delinquency_snapshot"));
+        assertEquals(0, count("ledger_entry"));
+    }
+
+    @Test
+    @DisplayName("DEF-049: a loan paid off after the run listed it, and before its task took the"
+        + " lock, gets no snapshot and no penalty")
+    void loanClosedAfterListingIsLeftAlone() throws SQLException {
+        final EndOfDayEngine engine = new EndOfDayEngine(closingAfterListing(LOAN),
+            (loan, date) -> List.of(new InstalmentDue(1, date.minusDays(10), Money.ZERO,
+                Money.ZERO, Money.ZERO, Money.of(new BigDecimal("1000.00")))),
+            new LockRegistry(), Clock.fixed(NOW, ZoneOffset.UTC));
+
+        final EodReport report = engine.run(DAY);
+
+        assertEquals(1, report.recorded());
+        assertEquals(Optional.empty(), store.lastSnapshot(LOAN));
+        assertEquals(List.of(), new SqliteLedgerRepository(database).entriesFor(LOAN));
+        assertEquals(1, count("delinquency_snapshot"));
+    }
+
+    /** The real store, except that listing the active loans then pays one of them off. */
+    private DailyResultStore closingAfterListing(final LoanId paidOff) {
+        return new DailyResultStore() {
+            @Override
+            public List<LoanId> activeLoans() {
+                final List<LoanId> listed = store.activeLoans();
+                try (Connection connection = database.connect();
+                     Statement statement = connection.createStatement()) {
+                    statement.executeUpdate("UPDATE loan SET status = 'CLOSED', outstanding = 0,"
+                        + " closed_on = '" + DAY + "' WHERE id = '" + paidOff.value() + "'");
+                } catch (SQLException e) {
+                    throw new IllegalStateException("could not pay off " + paidOff, e);
+                }
+                return listed;
+            }
+
+            @Override
+            public Optional<DailySnapshot> lastSnapshot(final LoanId loanId) {
+                return store.lastSnapshot(loanId);
+            }
+
+            @Override
+            public LoanAccount account(final LoanId loanId) {
+                return store.account(loanId);
+            }
+
+            @Override
+            public boolean record(final LoanId loanId, final LocalDate businessDate,
+                                  final int daysPastDue, final Classification classification,
+                                  final List<LedgerEntry> lines,
+                                  final Optional<LoanAccount> writeOff) {
+                return store.record(loanId, businessDate, daysPastDue, classification, lines,
+                    writeOff);
+            }
+        };
     }
 }

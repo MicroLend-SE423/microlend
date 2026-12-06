@@ -23,8 +23,10 @@ import pk.edu.giki.microlend.ledger.LoanAccount;
  * transaction: the snapshot row and the penalty ledger lines commit together or not at
  * all. The write lock is taken before the existence check, so two racing records for the
  * same loan and date cannot both pass it; the {@code UNIQUE (loan_id, business_date)} key
- * is the second line of defence. A write-off updates the loan row in the same transaction,
- * only if the loan is still active with the balance it was read with (BR-32).
+ * is the second line of defence. The loan's status is read again in the same transaction,
+ * so a loan closed after the run listed it gets no snapshot and no penalty (DEF-049). A
+ * write-off updates the loan row in the same transaction, only if the loan is still active
+ * with the balance it was read with (BR-32).
  */
 public final class SqliteDailyResultStore implements DailyResultStore {
 
@@ -33,6 +35,7 @@ public final class SqliteDailyResultStore implements DailyResultStore {
         + " FROM delinquency_snapshot WHERE loan_id = ? ORDER BY business_date DESC LIMIT 1";
     private static final String EXISTS = "SELECT 1 FROM delinquency_snapshot"
         + " WHERE loan_id = ? AND business_date = ?";
+    private static final String STILL_ACTIVE = "SELECT 1 FROM loan WHERE id = ? AND status = 'ACTIVE'";
     private static final String INSERT = "INSERT INTO delinquency_snapshot"
         + " (loan_id, business_date, days_past_due, classification) VALUES (?, ?, ?, ?)";
     private static final String WRITE_OFF = "UPDATE loan SET status = ?, closed_on = ?"
@@ -100,7 +103,7 @@ public final class SqliteDailyResultStore implements DailyResultStore {
             transaction.execute("BEGIN IMMEDIATE");
             boolean committed = false;
             try {
-                if (exists(connection, loanId, businessDate)) {
+                if (exists(connection, loanId, businessDate) || !stillActive(connection, loanId)) {
                     return false;
                 }
                 insertSnapshot(connection, loanId, businessDate, daysPastDue, classification);
@@ -129,6 +132,16 @@ public final class SqliteDailyResultStore implements DailyResultStore {
         try (PreparedStatement select = connection.prepareStatement(EXISTS)) {
             select.setString(1, loanId.value());
             select.setString(2, businessDate.toString());
+            try (ResultSet row = select.executeQuery()) {
+                return row.next();
+            }
+        }
+    }
+
+    private static boolean stillActive(final Connection connection, final LoanId loanId)
+        throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(STILL_ACTIVE)) {
+            select.setString(1, loanId.value());
             try (ResultSet row = select.executeQuery()) {
                 return row.next();
             }
