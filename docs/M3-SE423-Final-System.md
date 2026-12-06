@@ -2,15 +2,15 @@
 
 **Document lead (M3):** Muhammad Ibrahim (decision D-06; `docs/planning/m3-plan.md`). Each member defends their own modules, pattern and refactoring.
 **Companion documents:** `docs/M1-SE423-Proposal-OOD-Pattern-Plan.md` (the design), `docs/M2-SE423-Architecture-Implementation.md` (the M2 build, whose structure this document follows), `docs/M3-SE431-Final-SQA.md` (final SQAP, test execution, GQM, risk register, audit).
-**Build described:** `develop` at <!-- TODO(M3 final): merge commit hash and date of the last M3 merge into develop -->. In this draft, `develop` is `21b7901` (5 Dec 2026, 21:49 PKT, the merge of PR #35), with PRs #16, #19 to #30, #32, #33, #35, #37 to #39 and #41 merged. PR #41 carries Hassan Khalid's own commits for C-3 and DEF-024 to DEF-027 from his PR #36. Not merged: PR #31 (I-07, the end-of-day write-off), ready and awaiting review <!-- TODO(M3 final): #31 merged or not -->; PR #36, which still holds the DEF-028 statement fix and the portfolio report (FR-29, FR-30, FR-32), targets `main`, and its head commit does not compile. PRs #34 and #40 were closed unmerged. Work that is not merged is labelled with its PR number wherever it is described. The code freeze (Sat 5 Dec, 18:00) stood; the merge deadline was moved from Sat 23:59 to Sun 6 Dec, 12:00 (team lead's decision, recorded in `docs/planning/m3-plan.md`). Every number comes from tool output, a CI run or Git history and is quoted with the commit or run it was taken from; none is estimated. Where the final build has not yet been measured, the figure from `develop` at `c366a67` (4 Dec, before the 5 Dec merges) or at `4f8c364` (the M2 code) is given beside it.
+**Build described:** `develop` at `30dadcd` (6 Dec 2026, 16:15 PKT, the merge of PR #31), with PRs #16, #19 to #33, #35, #37 to #39 and #41 merged. PR #41 carries Hassan Khalid's own commits for C-3 and DEF-024 to DEF-027 from his PR #36. PR #31 (I-07, the end-of-day write-off) was approved by Tughral Hussain at 08:09 PKT on 6 Dec, before the merge deadline, and merged at 16:15 PKT, after it. Not merged: PR #36, which still holds the DEF-028 statement fix and the portfolio report (FR-29, FR-30, FR-32), targets `main`, and its head commit does not compile. PRs #34 and #40 were closed unmerged. Work that is not merged is labelled with its PR number wherever it is described. The code freeze (Sat 5 Dec, 18:00) stood; the merge deadline was moved from Sat 23:59 to Sun 6 Dec, 12:00 (team lead's decision, recorded in `docs/planning/m3-plan.md`). Every number comes from tool output, a CI run or Git history and is quoted with the commit or run it was taken from; none is estimated. Final-build figures come from CI run 47642799919 on `30dadcd` and from a local build of the same code (2.1); figures from `develop` at `c366a67` (4 Dec, before the 5 Dec merges) or at `4f8c364` (the M2 code) are given beside them for comparison.
 **Repository:** `github.com/MicroLend-SE423/microlend`, baseline tag `m3-baseline` <!-- TODO(M3 final): commit the m3-baseline tag points to -->.
 
 <div class="glance">
 <div class="glance-title">M3 build at a glance</div>
 <div class="tiles">
-<div class="tile"><div class="v">92%</div><div class="l">mutation score (PIT)</div><div class="s">740 of 803 mutants killed, test strength 95%, at <code>c366a67</code> (2.2)</div></div>
-<div class="tile"><div class="v">95.7%</div><div class="l">line coverage</div><div class="s">86.5% branch at <code>c366a67</code>; the 60% gate runs in CI (2.1)</div></div>
-<div class="tile"><div class="v">5.5 s</div><div class="l">QR-01 median</div><div class="s">10,000 loans on 4 threads, CI at <code>21b7901</code>; 28.9 s before the ledger index (4.4)</div></div>
+<div class="tile"><div class="v">92%</div><div class="l">mutation score (PIT)</div><div class="s">797 of 868 mutants killed, test strength 95%, at <code>30dadcd</code> (2.2)</div></div>
+<div class="tile"><div class="v">95.7%</div><div class="l">line coverage</div><div class="s">87.5% branch at <code>30dadcd</code>; the 60% gate runs in CI (2.1)</div></div>
+<div class="tile"><div class="v">11.1 s</div><div class="l">QR-01 median</div><div class="s">10,000 loans on 4 threads, CI at <code>30dadcd</code>; 28.9 s before the ledger index (4.4)</div></div>
 <div class="tile"><div class="v">50 / 50</div><div class="l">QR-06 runs passed</div><div class="s">tellers and end of day together, in every <code>qr-evidence</code> CI run on <code>develop</code> (4.2)</div></div>
 <div class="tile"><div class="v">2</div><div class="l">injected end-of-day faults</div><div class="s">plus 14 posting fault points from M2, now also run inside the posting transaction (4.3)</div></div>
 <div class="tile"><div class="v">211</div><div class="l">CI runs</div><div class="s">202 passed; 105 of the 111 since <code>m2-baseline</code> (5.2)</div></div>
@@ -18,7 +18,6 @@
 <div class="tile"><div class="v">3</div><div class="l">GoF patterns in final code</div><div class="s">Factory Method, Adapter, Decorator (6.3)</div></div>
 </div>
 </div>
-<!-- TODO(M3 final): replace the coverage, mutation and CI tiles with the values measured on the final merged build; QR-01 and QR-06 tiles from the qr-evidence run on the final build -->
 
 **How this document maps to the M3 SE423 rubric.**
 
@@ -44,9 +43,9 @@
 | `products` (Factory Method) | Hassan Khalid | Schedules for three products (M2). M3, merged through PR #41 (Hassan Khalid's commits from PR #36): five-argument `LoanProduct.generateSchedule(..., loanRateBp)`, and origination passes the graded rate (C-3, DEF-025); flat-rate rounding at very low rates (DEF-027); `Schedule.disbursedOn()`, so the first rebate period starts at disbursement (DEF-026); and paid-to-date in the root-package `ScheduleInstalmentsDueSource` (T-01, DEF-024; 1.5). Not done: the `countFor` result check (DEF-029) and the `products` guard and literal smells (DEF-030), both deferred; no golden schedule added (3 of 30 for QR-02) | PR #41 |
 | `ledger` | Tughral Hussain | Posting pipeline and Decorator chain (M2). M3: `LoanAccount.writeOff` and the balanced write-off pair (C-2, T-03; PR #26), the BR-22 rebate line on payoff (DEF-013; PR #27), guard-clause refactoring (SA-05; PR #30), and each posting in one `BEGIN IMMEDIATE` transaction: the decorator `TransactionalPoster` over the role `PostingTransaction`, which `persistence` implements (DEF-011, DEF-022, DEF-037; PR #29) | PRs #26, #27, #29, #30 |
 | `ledger.importing` (Adapter) | Muhammad Ibrahim | HBL and MCB adapters (M2); bank dispatch moved into the `StatementAdapters` table (PR #22, 3.2); one `ImportAuditLine` per imported file, the import half of FR-31 (PR #24) | PRs #22, #24 |
-| `delinquency` (concurrent) | Muhammad Ibrahim | Four-thread end-of-day engine (M2). M3: two injected failure scenarios (4.3), unpaid penalty owed first (BR-18, PR #20), QR-01 and QR-06 evidence in CI with write-ahead logging (PR #23). Open: the engine posting the write-off (I-07, BR-32), PR #31, ready and awaiting review now that paid-to-date is merged <!-- TODO(M3 final): #31 merged or not; if not, record FR-25 as partial with this reason --> | PRs #20, #23; PR #31 open |
+| `delinquency` (concurrent) | Muhammad Ibrahim | Four-thread end-of-day engine (M2). M3: two injected failure scenarios (4.3), unpaid penalty owed first (BR-18, PR #20), QR-01 and QR-06 evidence in CI with write-ahead logging (PR #23), and the engine posting the write-off (I-07, BR-32; PR #31): a loan more than 180 days past due is closed on the business date and its principal moved to the write-off account, in the transaction that records its snapshot. FR-25 stays partial: days past due still count an instalment paid in advance, so a borrower far enough ahead can pass 180 days and be written off (DEF-053, owner Hassan Khalid) | PRs #20, #23, #31 |
 | `reporting` | Hassan Khalid | Customer statement (M2), unchanged on `develop`: no page shows it, and on balanced postings its running balance is always nil (DEF-028). The DEF-028 fix, the statement page, the portfolio report with PAR30, provision coverage and collection efficiency as at a business date (FR-29, FR-30) and CSV export (FR-32) are on PR #36, not merged: it targets `main`, and its head commit, a red test, does not compile. The review of PR #36 found DEF-052 and DEF-054 in that code | PR #12 (M2); PR #36 not merged |
-| `persistence` | Tughral Hussain; loan creation stores, schema versions 3 and 6 and journal mode by Muhammad Ibrahim | Schema version 3 (`loan.annual_rate_bp`, `DISBURSEMENT_PAYOUT`), `SqliteLoanBook`, `SqliteBorrowerHistory`, `DemoData` (PR #19); version 4, the write-off pair (PR #26); version 5, the rebate pair (PR #27); version 6, the index `ledger_entry_loan` (DEF-051; PR #39); write-ahead logging (DEF-033; PR #23); each double reversal named before the version-2 upgrade (DEF-023; PR #32); `SqlitePostingTransaction` (PR #29) | PRs #19, #23, #26, #27, #29, #32, #39 |
+| `persistence` | Tughral Hussain; loan creation stores, schema versions 3 and 6, journal mode and the end-of-day write-off by Muhammad Ibrahim | Schema version 3 (`loan.annual_rate_bp`, `DISBURSEMENT_PAYOUT`), `SqliteLoanBook`, `SqliteBorrowerHistory`, `DemoData` (PR #19); version 4, the write-off pair (PR #26); version 5, the rebate pair (PR #27); version 6, the index `ledger_entry_loan` (DEF-051; PR #39); write-ahead logging (DEF-033; PR #23); each double reversal named before the version-2 upgrade (DEF-023; PR #32); `SqlitePostingTransaction` (PR #29); the write-off saved with the end-of-day snapshot in `SqliteDailyResultStore` (PR #31) | PRs #19, #23, #26, #27, #29, #31, #32, #39 |
 | `web` and composition root | Tughral Hussain; origination wiring, new-loan pages, import audit and `seed-demo` by Muhammad Ibrahim | Teller and end-of-day pages (M2). M3: `TellerWebServer` split into a route table and one handler class per page (C-1; SA-06, SA-07, SA-18; PR #25): `RouteTable`, `PageHandler`, `WebRequest`, `WebResponse`, `HttpMethod`, `Html`, and the pages `TellerFormPage`, `RepaymentPage`, `EndOfDayFormPage`, `EndOfDayRunPage`; request-body cap and amount bound (DEF-014, DEF-034, DEF-035; PR #28); the new-loan pages, registered by two `route` lines in `MicroLendApplication` (PR #35) | PRs #25, #28, #35 |
 
 ### 1.2 Minimum construction requirements
@@ -59,9 +58,9 @@
 | A genuinely concurrent operation with a documented thread-safety strategy | Four-thread end of day while four teller threads post; per-account locks, `BEGIN IMMEDIATE`, one snapshot per loan and date | 4 |
 | Defensive programming and structured exceptions across module boundaries | Validated value types and one `LoanDomainException` hierarchy (M2 section 3); new at M3: `InvalidLoanApplicationException` for an unknown product; a `PersistenceException` naming each double reversal (DEF-023, PR #32); `Money` refusing a negative percentage and an oversize amount (DEF-042, DEF-043, PR #38); a request-body cap and an amount bound at the web boundary (DEF-014, PR #28) | M2 section 3, 1.4 |
 | A persistent data layer with a defined schema | SQLite schema version 6 in `SchemaMigrator`, upgraded in place from each earlier version (`SchemaVersion2Test` to `SchemaVersion6Test`) | 1.4 |
-| Automated test suite built test-first, at least 60% of core logic | 604 tests on `develop` at `21b7901`; JaCoCo branch coverage 86.5% at `c366a67` against a 60% gate that CI runs; PIT mutation score 92% at `c366a67` <!-- TODO(M3 final): coverage and mutation score on the final build --> | 2 |
-| Hosted Git repository with individually attributable history | Each member's work on their own branches and PRs under their own account; M3 work tracked in issues #17 and #18 and the M3 plan (PR #16). Non-merge commits on `develop` since `m2-baseline`, at `21b7901` (`git log --no-merges m2-baseline..21b7901`): Muhammad Ibrahim 43, Tughral Hussain 34, Hassan Khalid 8 <!-- TODO(M3 final): the same count at m3-baseline --> | 2.3; M2 section 7 |
-| CI pipeline that builds and runs the tests on push | `.github/workflows/build.yml`: 211 runs, 202 passed, at the collection of 5 Dec, 01:54 PKT (5.2) | 5 |
+| Automated test suite built test-first, at least 60% of core logic | 609 tests on `develop` at `30dadcd`; JaCoCo branch coverage 87.5% at `30dadcd` against a 60% gate that CI runs; PIT mutation score 92% at `30dadcd` | 2 |
+| Hosted Git repository with individually attributable history | Each member's work on their own branches and PRs under their own account; M3 work tracked in issues #17 and #18 and the M3 plan (PR #16). Non-merge commits on `develop` since `m2-baseline`, at `30dadcd` (`git log --no-merges m2-baseline..30dadcd`): Muhammad Ibrahim 46, Tughral Hussain 34, Hassan Khalid 8 | 2.3; M2 section 7 |
+| CI pipeline that builds and runs the tests on push | `.github/workflows/build.yml`: 211 runs, 202 passed, at the collection of 5 Dec, 01:54 PKT (5.2); the final `develop` run, 47642799919 on `30dadcd`, passed both jobs | 5 |
 
 ### 1.3 The end-to-end path
 
@@ -73,13 +72,13 @@ The system is used through `.\gradlew.bat run` (teller interface on `http://127.
 | Loan creation | `NewLoanFormPage` (`GET /loans/new`) and `OpenLoanPage` (`POST /loans`) -> `LoanOriginationService.originate` -> `EligibilityEvaluator.standard` (BR-01 to BR-08) -> `RiskGrade` and capped amount (BR-09, BR-10) -> `LoanProduct.generateSchedule` at the loan's graded rate (C-3) -> `SqliteLoanBook.open` (one transaction) | `EndToEndTest`, `LoanOriginationServiceTest`, `NewLoanPagesTest` |
 | Schedule | Stored with the loan in the same transaction (`SqliteScheduleRepository.insertAll`); read back by `ScheduleInstalmentsDueSource`, which deducts what the ledger shows as repaid, oldest instalment first (DEF-024, PR #41) | `SqliteLoanBookTest`, `ScheduleInstalmentsDueSourceTest` |
 | Teller posting | `TellerWebServer` (`/repayments`) -> `AuditLoggingPoster` -> `TimingPoster` -> `LockingPoster` -> `TransactionalPoster` -> `CoreRepaymentPoster`, in one `BEGIN IMMEDIATE` transaction (PR #29), owing from `PenaltyOwingInstalmentsDueSource` over `ScheduleInstalmentsDueSource` | `EndToEndTest`, `CompositionRootTest`, `TwoProcessCompositionRootTest` |
-| End of day | `TellerWebServer` (`/end-of-day`) -> `EndOfDayEngine.run` -> four pool threads -> `SqliteDailyResultStore.record` | `EndToEndTest`, `ConcurrentTellerAndEndOfDayTest` |
+| End of day | `TellerWebServer` (`/end-of-day`) -> `EndOfDayEngine.run` -> four pool threads -> `SqliteDailyResultStore.record` (snapshot, penalty pair and, past 180 days, the write-off; PR #31) | `EndToEndTest`, `ConcurrentTellerAndEndOfDayTest`, `OnTimePayerWriteOffTest` |
 | Statement | `StatementRenderer` over `LedgerReader` (FR-28); no caller on `develop`. The statement page and the DEF-028 fix are on PR #36, not merged | `StatementRendererTest` |
 | Bank import | `MicroLendApplication import` -> `StatementAdapters.open` -> `StatementImportJob` -> `IdempotencyGuardPoster` chain; one `ImportAuditLine` per file, printed when the run ends (PR #24) | `StatementImportWiringTest` |
 
 `EndToEndTest` (red `12d5869`, green `158f898`) runs the life cycle on one SQLite file through `CompositionRoot.production`: an application for 100,000.00 over 12 months on `FLAT-18` is approved and opened for the graded, capped amount (BR-09, BR-10), the first instalment is paid at the teller, and end of day runs after the second instalment falls due. It asserts that the posting paid the first instalment's principal, that end of day recorded the loan with no failure, that the outstanding principal fell by exactly that amount, and that the loan's ledger lines balance, starting with the disbursement debit. It is the end-to-end test CAPA-010 asked for.
 
-Not reachable from a page in the running application, so shown through tests at submission: the customer statement, whose page is on PR #36, not merged. The portfolio report (FR-29, FR-30, FR-32) is not built on `develop` <!-- TODO(M3 final): confirm which steps have a page in the final build -->.
+Not reachable from a page in the running application, so shown through tests at submission: the customer statement, whose page is on PR #36, not merged. Every other step has a page or a command mode on `develop` at `30dadcd`. The portfolio report and its CSV export (FR-29, FR-30, FR-32) are not delivered: PR #36 was not merged.
 
 **View 1 — Loan creation in `origination`, `persistence` and `web` (PRs #19, #35, #41)**
 
@@ -138,7 +137,7 @@ Anything not merged by the merge deadline (Sun 6 Dec, 12:00) is reported here wi
 | Item | Owner | Requirement / defect | State |
 |---|---|---|---|
 | `TellerWebServer` split (C-1) | Tughral Hussain | SA-06, SA-07, SA-18; DEF-004, DEF-005, DEF-017 (web part) | Merged: PR #25 (`da51172`) |
-| `LoanAccount.writeOff` and `WRITE_OFF` pair (C-2); engine posts write-offs (I-07) | Tughral Hussain; Muhammad Ibrahim | FR-25, BR-32, T-03 | C-2 merged: PR #26 (`17985e8`). I-07: PR #31 (red `bcb4159`, green `72357ad`; `c3222b7` tests that an on-time payer is not written off), ready and awaiting review, not merged <!-- TODO(M3 final): #31 merged or not --> |
+| `LoanAccount.writeOff` and `WRITE_OFF` pair (C-2); engine posts write-offs (I-07) | Tughral Hussain; Muhammad Ibrahim | FR-25, BR-32, T-03 | C-2 merged: PR #26 (`17985e8`). I-07 merged: PR #31 (`30dadcd`; red `bcb4159`, green `72357ad`; `c3222b7` tests that an on-time payer is not written off), approved by Tughral Hussain at 08:09 PKT on 6 Dec, before the merge deadline, and merged at 16:15 PKT, after it. FR-25 stays partial while advance credit is not read back (DEF-053) |
 | Rate-aware `generateSchedule` (C-3) | Hassan Khalid | FR-06, DEF-025 | Merged: PR #41 (`ecf5a6a`; red `557ab39`, green `b81d3c0`). The fallback, PR #40, was closed unmerged |
 | Paid-to-date in the instalment source | Hassan Khalid | DEF-024, T-01, CAPA-010 | Merged: PR #41 (red `a3e62ae`, green `389410f`). Open: the advance credit written for an overpayment is not read back, so a later instalment paid in advance still falls due as owed (DEF-053, owner Hassan Khalid) |
 | Read, allocate and save in one transaction; two-process test | Tughral Hussain | DEF-011, DEF-022, DEF-037, CAPA-004 | Merged: PR #29 (`8196d01`) |
@@ -163,15 +162,15 @@ Anything not merged by the merge deadline (Sun 6 Dec, 12:00) is reported here wi
 
 `.\gradlew.bat build jacocoTestReport`; tests run against real logic and, for storage, a real SQLite file.
 
-| Measure | `4f8c364` (M2 code on `develop`) | `c366a67` (`develop`, 4 Dec) | Final build |
+| Measure | `4f8c364` (M2 code on `develop`) | `c366a67` (`develop`, 4 Dec) | Final build (`30dadcd`) |
 |---|---|---|---|
-| Tests | 492, 0 failures, 0 skipped | 554, 0 failures, 0 skipped (CI run 47340531617, `build` job) | 604, 0 failures, 0 skipped on `develop` at `21b7901` (CI run 47544296420, `build` job) <!-- TODO(M3 final): count on the final build --> |
-| Line coverage | 1680 / 1761 = 95.4% | 1,957 / 2,045 = 95.7% | <!-- TODO(M3 final) --> |
-| Branch coverage | 563 / 642 = 87.7% | 642 / 742 = 86.5% | <!-- TODO(M3 final) --> |
-| Method coverage | 390 / 394 = 99.0% | 449 / 452 = 99.3% | <!-- TODO(M3 final) --> |
-| Coverage gate (branch >= 60%) | defined but never executed (DEF-031) | executed and passed (CI run 47340531617) | executed and passed at `21b7901` (CI run 47544296420) <!-- TODO(M3 final): CI run on the final build --> |
+| Tests | 492, 0 failures, 0 skipped | 554, 0 failures, 0 skipped (CI run 47340531617, `build` job) | 609, 0 failures, 0 skipped on `develop` at `30dadcd` (CI run 47642799919, `build` job) |
+| Line coverage | 1680 / 1761 = 95.4% | 1,957 / 2,045 = 95.7% | 2,134 / 2,230 = 95.7% |
+| Branch coverage | 563 / 642 = 87.7% | 642 / 742 = 86.5% | 688 / 786 = 87.5% |
+| Method coverage | 390 / 394 = 99.0% | 449 / 452 = 99.3% | 488 / 497 = 98.2% |
+| Coverage gate (branch >= 60%) | defined but never executed (DEF-031) | executed and passed (CI run 47340531617) | executed and passed at `30dadcd` (CI run 47642799919) |
 
-The `c366a67` coverage comes from `./gradlew clean build` in a clean checkout (report-level counters of `jacocoTestReport.xml`; by package in `qa/test-design/white-box.md` section 11.2).
+The `c366a67` coverage comes from `./gradlew clean build` in a clean checkout (report-level counters of `jacocoTestReport.xml`; by package in `qa/test-design/white-box.md` section 11.2). The final-build coverage, mutation and PMD figures come from `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest` with JDK 21 on `docs/m3-records` at `9ccfcaa`, which holds the code of `30dadcd`; it ran the same 609 tests, all passing.
 
 Tests on each M3 branch and on `develop`, counted from the `PASSED` lines of the CI log (0 failures in each):
 
@@ -187,9 +186,7 @@ Tests on each M3 branch and on `develop`, counted from the `PASSED` lines of the
 | `feature/persistence-def023` (#32) | `d2323e9` | 514 | 46996331443 |
 | `develop`, 4 Dec (merge of PR #28) | `c366a67` | 554 | 47340531617 |
 | `develop`, after the 5 Dec merges | `21b7901` | 604 | 47544296420 |
-
-<!-- TODO(M3 final): a row for the final build -->
-
+| `develop`, 6 Dec (merge of PR #31) | `30dadcd` | 609 | 47642799919 |
 
 `coverageGate` now depends on the JaCoCo plugin's own `jacocoTestCoverageVerification`, which reads the test task's execution data. The task it replaced had no execution data and Gradle reported it `SKIPPED` on every build (DEF-031, found when a threshold of 0.99 still passed). With the fix, a threshold of 0.99 fails with "branches covered ratio is 0.87", and CI run 46995596607 shows `:jacocoTestCoverageVerification` and `:coverageGate` executed (`543de02`, PR #21; CAPA-012).
 
@@ -201,17 +198,17 @@ Tests on each M3 branch and on `develop`, counted from the `PASSED` lines of the
 |---|---|---|---|---|---|
 | `develop` at `4f8c364` | 701 | 642 | 27 | 92% | 95% (642 of the 674 covered) |
 | `develop` at `c366a67` | 803 | 740 | 26 | 92% | 95% (740 of the 777 covered) |
-| Final build | <!-- TODO(M3 final) --> | <!-- TODO(M3 final) --> | <!-- TODO(M3 final) --> | <!-- TODO(M3 final) --> | <!-- TODO(M3 final) --> |
+| `develop` at `30dadcd` (final) | 868 | 797 | 32 | 92% | 95% (797 of the 836 covered) |
 
-At `c366a67` PIT counts the 5 mutants that timed out as killed. The mutation check of the white-box methods is in `qa/test-design/white-box.md` section 11.1: of their 78 mutants, 72 were killed and 5 survived; 3 survivors are equivalent or follow from the design, and 2 in `LoanAccount.restore` and its helper are test gaps: BP-3's input cannot tell the status check from the closure-date rule, and no test asserts which of the helper's two messages is given (owner Tughral Hussain).
+At `c366a67` and at `30dadcd` PIT counts the 5 mutants that timed out as killed. The mutation check of the white-box methods is in `qa/test-design/white-box.md` section 11.1: of their 78 mutants, 72 were killed and 5 survived; 3 survivors are equivalent or follow from the design, and 2 in `LoanAccount.restore` and its helper are test gaps: BP-3's input cannot tell the status check from the closure-date rule, and no test asserts which of the helper's two messages is given (owner Tughral Hussain).
 
-<!-- TODO(M3 final): the classes holding the surviving and uncovered mutants on the final build, and whether any survivor marks a missing assertion -->
+On the final build the 39 surviving mutants are in 21 classes, most in `web.TellerWebServer` (5), `persistence.SqliteDatabase` (4), `ledger.CoreRepaymentPoster` (3) and `persistence.SchemaMigrator` (3). Eight only change the result of a `hashCode` or `toString` of a value type (`LedgerEntry`, `Money`, `RepaymentCommand`, `Allocation`, `LoanId`), which no test asserts. The 2 in `LoanAccount` are the `restore` test gaps above, and 2 of the 3 in `CoreRepaymentPoster` are the survivors that white-box section 11.1 explains by the design. The 32 uncovered mutants are in 15 classes; 10 are in `MicroLendApplication`, whose `main` no test calls. PR #31 adds one uncovered mutant: the refusal of an unknown loan in `SqliteDailyResultStore.account`, which no test reaches. The other survivors have not been checked one by one for a missing assertion.
 
 **Kinds of test that check behaviour rather than lines:**
 - equivalence classes and boundary values from the black-box design (`qa/test-design/black-box.md`), each case traced to its BR and FR IDs;
 - invariants after every posting and across the whole ledger: Σ debits = Σ credits (BR-23), including after concurrent postings and end of day;
 - golden schedules derived by hand outside the code (QR-02) and a shared calculator contract run against all three calculators;
-- basis paths: 58 designed for eight methods in `qa/test-design/white-box.md`, 50 of them automated at `c366a67` <!-- TODO(M3 final): basis paths re-checked on the final build -->;
+- basis paths: 58 designed for eight methods in `qa/test-design/white-box.md`, 50 of them automated at `c366a67`; none of the eight methods changed up to `30dadcd` (PR #29 changed only the Javadoc of `CoreRepaymentPoster`, and PR #31 changed `EndOfDayEngine.process`, not `collect`), and their tests pass in the final build;
 - fault injection: 14 failure points in posting (QR-03, M2), run again inside the production posting transaction since PR #29, and two failures inside a concurrent end-of-day run (4.3);
 - two posters on separate database handles, standing for two processes, posting to one loan (`TwoProcessPostingTest`, `TwoProcessCompositionRootTest`; DEF-022, PR #29);
 - volume and repetition: 10,000 loans for QR-01 and 50 runs for QR-06, in the `qrEvidence` task and its CI job (PR #23; 4.2, 4.4);
@@ -220,7 +217,7 @@ At `c366a67` PIT counts the 5 mutants that timed out as killed. The mutation che
 
 ### 2.3 Red-green-refactor trail
 
-Every M3 pull request is merged with a merge commit, never squashed or rebased, so the commits of a merged PR stay on `develop` as listed. The row marked open is on its PR branch, not on `develop` <!-- TODO(M3 final): #31 merged or not -->. Red commits contain only test code (and, for QR-01, its Gradle task), and no green commit of a merged M3 PR changes a file under `src/test` (each checked with `git diff-tree`).
+Every M3 pull request is merged with a merge commit, never squashed or rebased, so the commits of a merged PR stay on `develop` as listed. All the rows below are on `develop`; the last, PR #31, merged on 6 Dec (`30dadcd`). Red commits contain only test code (and, for QR-01, its Gradle task), and no green commit of a merged M3 PR changes a file under `src/test` (each checked with `git diff-tree`).
 
 | PR / branch | Item | Red | Green | Refactor / other |
 |---|---|---|---|---|
@@ -253,7 +250,7 @@ Every M3 pull request is merged with a merge commit, never squashed or rebased, 
 | #41 (Hassan Khalid) | Flat-rate rounding at very low rates (DEF-027) | `da2b8a4` | `b27ad55` | |
 | #41 (Hassan Khalid) | First rebate period starts at disbursement (DEF-026) | `cc98c9a` | `6148331` | |
 | #41 (Hassan Khalid) | Paid-to-date in `ScheduleInstalmentsDueSource` (DEF-024, T-01) | `a3e62ae` | `389410f` | |
-| #31, open | End of day writes off a loan more than 180 days past due (I-07) | `bcb4159` | `72357ad` | `c3222b7` (`test:` an on-time payer is not written off) |
+| #31 | End of day writes off a loan more than 180 days past due (I-07) | `bcb4159` | `72357ad` | `c3222b7` (`test:` an on-time payer is not written off) |
 
 PR #36, not merged, holds Hassan Khalid's other M3 pairs: the DEF-028 statement balance (red `d3cafa1`, green `9002dc3`) and the portfolio report (red `7664fe5`, green `684e7ab`), followed by a red commit for the report pages (`550135a`), its head.
 
@@ -261,7 +258,7 @@ Most red commits fail to compile because the type or method under test does not 
 
 **Trail checking is now mechanical.** CAPA-008 left the "no test change in a green commit" check to the reviewer, and three green commits of PR #11 that changed tests passed review (DEF-032). Since `224d913` (PR #21), CI lists every `feat(green)` or `fix(green)` commit in a pull request that changes `src/test` as a warning. Over `develop`'s history it lists exactly the five known commits (`34a7bb7`, `b6a0c4f`, `b923906`, `37eb555`, `816f0ec`). History is not rewritten to hide them.
 
-At `m2-baseline` the history held 38 `test(red)` commits, 37 green commits following a red, and the 5 green commits above that change `src/test` (`qa/tools/gqm_metrics.py`, metric M12 in `qa/gqm-data.md`). <!-- TODO(M3 final): the same three counts on the final build -->.
+At `m2-baseline` the history held 38 `test(red)` commits, 37 green commits following a red, and the 5 green commits above that change `src/test` (`qa/tools/gqm_metrics.py`, metric M12 in `qa/gqm-data.md`). At `30dadcd`, counted the same way, it holds 63 `test(red)` commits, 62 green commits following a red, and still those 5: M3 added 25 red and 25 green commits, and none of its green commits changes `src/test`.
 
 ## 3. Refactoring and code-smell remediation
 
@@ -333,26 +330,27 @@ The complexity moved into named helpers rather than disappearing (`requireClosur
 | Smell (PMD rule, finding) | Code | Owner | Before (M2 report) | After |
 |---|---|---|---|---|
 | Many-method value types (`TooManyMethods`, SA-06) | `LedgerEntry`, `RepaymentCommand` | Tughral Hussain | deferred (DEF-004) | deferred |
-| Long guard-clause runs (`CyclomaticComplexity`, SA-31) | `LoanProduct` constructor, `LoanProduct.validate` | Hassan Khalid | PMD 12 (McCabe 9); PMD 10 (McCabe 7) | still reported at `c366a67`; deferred (DEF-030). PR #41 adds the rate-aware overload and has no `refactor:` commit <!-- TODO(M3 final): PMD findings of SA-31 on the final build --> |
-| Literal lower bounds (SA-30) | `DueDateCalculator`, `Instalment`, `Rounding` | Hassan Khalid | 4 findings | 4, still reported at `c366a67`; deferred (DEF-030) <!-- TODO(M3 final): PMD findings of SA-30 on the final build --> |
+| Long guard-clause runs (`CyclomaticComplexity`, SA-31) | `LoanProduct` constructor, `LoanProduct.validate` | Hassan Khalid | PMD 12 (McCabe 9); PMD 10 (McCabe 7) | still reported at `30dadcd` (PMD 12 and 10); deferred (DEF-030). PR #41 adds the rate-aware overload and has no `refactor:` commit |
+| Literal lower bounds (SA-30) | `DueDateCalculator`, `Instalment`, `Rounding` | Hassan Khalid | 4 findings | 4, still reported at `30dadcd`; deferred (DEF-030) |
 
-| PMD 7.7.0 | M2 (`4f8c364`) | After PR #22 | After PRs #25 and #30 (`da51172`) | `c366a67` | `21b7901` |
+| PMD 7.7.0 | M2 (`4f8c364`) | After PR #22 | After PRs #25 and #30 (`da51172`) | `c366a67` | `30dadcd` (final) |
 |---|---|---|---|---|---|
-| Findings, whole code base | 122 | 117 | 116 (CI run 47113980440) | 120 (CI run 47340531617) | 127 (CI run 47544296420) |
+| Findings, whole code base | 122 | 117 | 116 (CI run 47113980440) | 120 (CI run 47340531617) | 128 (CI run 47642799919) |
 
-The rise from 116 to 120 is schema version 5 (PR #27) copying the `ledger_entry` DDL once more; with the 9 copies of version 4 these are SA-35, accepted in `qa/static-analysis-report.md` section 3.3, because each version's statements record what that upgrade did. The 120 at `c366a67` are triaged there. The net rise of 7 at `21b7901` comes with the six PRs merged on 5 Dec (#24, #29, #35, #38, #39, #41) and is not yet triaged <!-- TODO(M3 final): PMD count from the CI report of the final build, and its triage in qa/static-analysis-report.md from SA-40 -->.
+The rise from 116 to 120 is schema version 5 (PR #27) copying the `ledger_entry` DDL once more; with the 9 copies of version 4 these are SA-35, accepted in `qa/static-analysis-report.md` section 3.3, because each version's statements record what that upgrade did. The 120 at `c366a67` are triaged there. The 8 added by `30dadcd` (127 at `21b7901`, CI run 47544296420, and one more from PR #31; a local run on the final code also gives 128) are triaged in section 3.5 of that report as SA-40 to SA-44: 5 false positives; 2 accepted, the `import` mode's console line (PR #24) and literal appends in `OpenLoanPage` (PR #35); and 1 deferred with SA-07, the `executeUpdate() != 1` check of the write-off update (SA-42, PR #31).
 
 ## 4. Concurrency correctness and robustness
 
 ### 4.1 The protections, as built
 
-M1 section 3.6 planned three protections; the M2 document (section 4.3) explains each. M3 adds injected failures (PR #20), measurements at volume in CI and one change of journal mode (PR #23), one transaction per posting (PR #29) and an index on the ledger (PR #39).
+M1 section 3.6 planned three protections; the M2 document (section 4.3) explains each. M3 adds injected failures (PR #20), measurements at volume in CI and one change of journal mode (PR #23), one transaction per posting (PR #29), an index on the ledger (PR #39) and the write-off inside the end-of-day transaction (PR #31).
 
 | Protection | Where | Race or failure it addresses |
 |---|---|---|
 | One `ReentrantLock` per account from a shared `LockRegistry`; the end-of-day task and `LockingPoster` (in both posting chains) take the same lock, one lock at a time | `common.LockRegistry`, `ledger.LockingPoster`, `EndOfDayEngine` | Lost update between two tellers, or a teller and end of day, on one account (DEF-009) |
 | Each account's write in one `BEGIN IMMEDIATE` transaction, `busy_timeout` 5 s; since PR #29 each posting's loan read, ledger lines and loan save in one such transaction, inside the account's lock | `SqliteDailyResultStore.record`, `SqliteLoanBook.open`; postings through `TransactionalPoster` and `SqlitePostingTransaction`, which the loan and ledger repositories join | A write that fails on a lock upgrade (DEF-011); half-written results; a second process saving a balance computed from a stale read (DEF-022) |
 | `UNIQUE (loan_id, business_date)` on `delinquency_snapshot`, plus the existing-snapshot check inside the write transaction | schema, `SqliteDailyResultStore` | Double penalty accrual when end of day is re-run or runs twice (BR-33) |
+| A write-off is saved in the transaction that records the loan's snapshot, and the loan row is updated only if it is still `ACTIVE` with the outstanding principal read under the lock; otherwise that loan's whole day rolls back and is reported as failed (PR #31) | `EndOfDayEngine`, `SqliteDailyResultStore.record` | A loan written off without its snapshot or pair, or written off twice; a posting by another process between the read and the write-off (the lock registry is per process) |
 | Write-ahead logging, `synchronous` left at `FULL` (DEF-033; PR #23) | `SqliteDatabase.useWriteAheadLog` | Writers queuing past the busy timeout at 10,000 loans; readers blocking the writer |
 | Index `ledger_entry_loan` on `ledger_entry (loan_id)`, schema version 6 (DEF-051; PR #39) | `SchemaMigrator` | Each task's read of its loan's ledger scanning the whole table, so end of day slowed as the ledger grew (4.4) |
 | Fixed pool of 4 threads created per run and shut down in `finally`; each task's failure caught through its `Future` and reported per loan | `EndOfDayEngine` | One loan's failure stopping the run, or a thread outliving it |
@@ -364,12 +362,13 @@ M1 section 3.6 planned three protections; the M2 document (section 4.3) explains
 | Test | What it shows |
 |---|---|
 | `ConcurrentTellerAndEndOfDayTest.tellersAndEndOfDayTogether` (every build) | Four teller threads post 100 payments across five loans through `CompositionRoot.tellerPoster()` while end of day processes the same loans on one SQLite file: principal equals the sequential result, Σ debits = Σ credits, one snapshot and one penalty pair per loan. Without `LockingPoster` it failed 3 of 3 runs (M2) |
-| `ConcurrentTellerAndEndOfDayTest.fiftyRuns` (QR-06, `qrEvidence`; PR #23) | The same scenario 50 times, each on a fresh database: 50 of 50 passed in each of the ten `qr-evidence` runs on `develop`, from 47279251899 (4 Dec, the merge of PR #23) to 47544296420 (`21b7901`) <!-- TODO(M3 final): the qr-evidence run on the final build --> |
+| `ConcurrentTellerAndEndOfDayTest.fiftyRuns` (QR-06, `qrEvidence`; PR #23) | The same scenario 50 times, each on a fresh database: 50 of 50 passed in each of the eleven `qr-evidence` runs on `develop`, from 47279251899 (4 Dec, the merge of PR #23) to 47642799919 (6 Dec, `30dadcd`) |
 | `EndOfDayPerformanceTest` (QR-01, `qrEvidence`; PR #23) | 10,000 overdue loans, end of day on five consecutive dates, every loan recorded every run (4.4) |
 | `TwoProcessPostingTest`, `TwoProcessCompositionRootTest` (PR #29) | Two posters on separate database handles, standing for an `import` process and the web server, post to one loan at once: no balance update is lost. The second test builds both through two `CompositionRoot` instances, so it covers the production wiring (DEF-022, DEF-037) |
 | `EndOfDayFaultInjectionTest` | Two injected failures (4.3) |
-| `EndOfDayEngineTest` | Four tasks inside the engine at once (latch of 4); every read and write under the loan's lock; idempotent per date; a failing task does not block the pool |
+| `EndOfDayEngineTest` | Four tasks inside the engine at once (latch of 4); every read and write under the loan's lock; idempotent per date; a failing task does not block the pool. Since PR #31: a loan 181 days past due is written off with a balanced pair, and one at exactly 180 days is not (`writesOffALoanMoreThan180DaysPastDue`, `notWrittenOffAtExactly180Days`) |
 | `LockingPosterTest`, `LockRegistryTest`, `SqliteDailyResultStoreTest.concurrentRecordsForTheSameDate`, `SqlitePaymentReferencesTest` | Queueing on a held lock; one lock per account across eight threads; two connections recording one loan and date leave one snapshot; eight concurrent claims of one bank reference insert one row |
+| `SqliteDailyResultStoreTest.engineWritesOffOnce`, `writeOffOfAChangedLoanRollsBack` (PR #31) | The four-thread engine on a real SQLite file writes each loan more than 180 days past due off once; a re-run and the next date add no ledger line. A loan changed after it was read for the write-off is not written off, and nothing for that date is recorded |
 
 All are deterministic: latches and lock queues, never `Thread.sleep` to order threads.
 
@@ -382,7 +381,7 @@ All are deterministic: latches and lock queues, never `Thread.sleep` to order th
 | 1. A write fails half-way through one loan's transaction | A trigger aborts the `PENALTY_INCOME` insert for `LN-3`, after its snapshot and `PENALTY_ACCRUAL` line were written in the same transaction | The report lists `LN-3` alone under failures; the other five are recorded; `LN-3` has no snapshot and no ledger line (rolled back); the ledger balances. With the trigger dropped, a re-run records `LN-3` only, counts the other five as already recorded, and leaves exactly 12 balanced lines |
 | 2. The database is locked by another process past the busy timeout | A second connection holds `BEGIN IMMEDIATE` while end of day runs | All six loans are reported as failed and nothing is written; the run itself completes. A re-run records all six; a third run records none and counts six as already recorded (no double accrual) |
 
-The posting side keeps the M2 fault-injection test: `PostingFaultInjectionTest` fails each ledger line and the loan save of three postings, 14 points on SQLite, and the ledger stays balanced at every point (QR-03). Since PR #29 the same 14 points also run inside the production posting transaction, where a failure writes nothing (`failureInsideTheProductionTransactionWritesNothing`; DEF-037). In the `build` job of CI run 47544296420 (`develop` at `21b7901`, with write-ahead logging, PR #20 and PR #29 together) `EndOfDayFaultInjectionTest` passed 2 of 2 and `PostingFaultInjectionTest` 28 of 28 <!-- TODO(M3 final): the same counts on the final build -->.
+The posting side keeps the M2 fault-injection test: `PostingFaultInjectionTest` fails each ledger line and the loan save of three postings, 14 points on SQLite, and the ledger stays balanced at every point (QR-03). Since PR #29 the same 14 points also run inside the production posting transaction, where a failure writes nothing (`failureInsideTheProductionTransactionWritesNothing`; DEF-037). In the `build` job of CI run 47642799919 (`develop` at `30dadcd`, with write-ahead logging, PR #20, PR #29 and PR #31 together) `EndOfDayFaultInjectionTest` passed 2 of 2 and `PostingFaultInjectionTest` 28 of 28.
 
 ### 4.4 QR-01 at volume: DEF-033 and DEF-051
 
@@ -400,17 +399,18 @@ QR-01 asks for end of day over 10,000 loans within 20 s on four threads (median 
 | 47544200270 | `ecf5a6a` (PR #41) | 6.7, 7.4, 6.2, 6.1, 7.0 | 6.7 | 7.4 | pass |
 | 47544243704 | `33c158a` (PR #38) | 7.0, 7.1, 7.0, 8.6, 7.6 | 7.1 | 8.6 | pass |
 | 47544296420 | `21b7901` (PR #35) | 5.5, 5.6, 5.4, 5.4, 5.5 | 5.5 | 5.6 | pass |
+| 47642799919 | `30dadcd` (PR #31) | 11.2, 11.1, 11.0, 11.1, 11.4 | 11.1 | 11.4 | pass |
 
-No task failed in any of these runs. <!-- TODO(M3 final): the qr-evidence run on the final build -->
+No task failed in any of these runs. The final run, 47642799919 on `30dadcd`, is slower than the five runs of 5 Dec (median 11.1 s against 5.2 to 7.1 s), but within the limit: its slowest run took 11.4 s against 25 s.
 
 **DEF-033: write-ahead logging (PR #23).** On the rollback journal each commit created, synced and deleted a journal file, and readers blocked the writer, so four tasks queued on the write lock and some waited past the 5 s busy timeout; the engine reported those loans and wrote nothing for them, as designed. Write-ahead logging (green `cddd42f`) appends each commit to one log, so the lock is held for far less time. The history is local, on one Windows laptop with 8 processors: the red commit gave a median of 45.4 s with 9 tasks failed over the five runs, the green commit 19.3 s with none.
 
-**DEF-051: an index on the ledger (PR #39).** In CI the five runs of one test grew slower each time, and only one run before the index passed. Reading one loan's ledger scanned the whole `ledger_entry` table, which grows by two penalty lines per loan per business date, so each date took longer than the last; the local measurement behind DEF-033 had not shown the growth. Schema version 6 adds `CREATE INDEX ledger_entry_loan ON ledger_entry (loan_id)` (red `1bd51af`, green `8e9a6ee`; merged `e97970e`). `SchemaVersion6Test` checks with `EXPLAIN QUERY PLAN` that a new database reads one loan's ledger through the index, and that a version-5 database keeps its rows and gains the index when upgraded in place. Since the merge the median is 5.2 to 7.1 s, the time no longer grows from date to date, and QR-01 has passed in all five `qr-evidence` runs on `develop`.
+**DEF-051: an index on the ledger (PR #39).** In CI the five runs of one test grew slower each time, and only one run before the index passed. Reading one loan's ledger scanned the whole `ledger_entry` table, which grows by two penalty lines per loan per business date, so each date took longer than the last; the local measurement behind DEF-033 had not shown the growth. Schema version 6 adds `CREATE INDEX ledger_entry_loan ON ledger_entry (loan_id)` (red `1bd51af`, green `8e9a6ee`; merged `e97970e`). `SchemaVersion6Test` checks with `EXPLAIN QUERY PLAN` that a new database reads one loan's ledger through the index, and that a version-5 database keeps its rows and gains the index when upgraded in place. Since the merge QR-01 has passed in all six `qr-evidence` runs on `develop`, with medians of 5.2 to 11.1 s, and the time no longer grows steadily from date to date.
 
 ### 4.5 Stated limits
 
 - The lock registry is per process. Since PR #29 each posting is one `BEGIN IMMEDIATE` transaction, so an `import` run as a separate process while the server runs waits for the write lock instead of losing a balance update (DEF-022, verified); imports no longer need the server stopped. Still open: the bank-reference claim commits before the posting's transaction, so a process stopped between the two leaves the reference claimed with no posting, and a re-import refuses that row (DEF-038, owner Tughral Hussain).
-- End of day lists the active loans before it takes each loan's lock and does not read the status again inside it, so a loan paid off in that window still gets a snapshot and a penalty accrual; PR #31, not merged, checks the status only when it writes a loan off (DEF-049, deferred).
+- End of day lists the active loans before it takes each loan's lock and does not read the status again inside it, so a loan paid off in that window still gets a snapshot and a penalty accrual. Since PR #31 the status is checked only when a loan is written off, where the update requires the loan to be still active (DEF-049, deferred).
 - On the new-loan page (PR #35), served by four request threads, two concurrent applications from one customer can both pass the BR-03 active-loan check before either loan is written (DEF-048, deferred; fix: the check and the insert in one write transaction). A refresh or a double click repeats `POST /loans` and opens a second loan, as the page answers 200 with no redirect (DEF-050, deferred; fix: redirect after the POST, with a one-time form token).
 - Teller audit lines are held in memory by `CompositionRoot` (`CopyOnWriteArrayList`) and no page shows them, so they are lost on restart. The import audit line (PR #24) is held the same way, and the `import` mode prints it to the console when the run ends; it is not stored. FR-31 is shown by tests (`AuditLoggingPosterTest`, `StatementImportWiringTest`) and, for imports, by that console line.
 
@@ -431,7 +431,7 @@ No task failed in any of these runs. <!-- TODO(M3 final): the qr-evidence run on
 | `build`: artifacts | test, JaCoCo, Checkstyle and PMD reports kept 90 days | - |
 | `qr-evidence` (PR #23; after a push to `develop` or `main`, or by hand) | `./gradlew qrEvidence`: QR-01 and the 50-run QR-06 | Fails the job if either check fails; runs after a merge, so it reports rather than blocks; results kept 90 days |
 
-The ruleset `main-protection` requires one approval from a non-author and merge commits only on `main` and `develop`, but it does not list the CI check as a required status check, so a red build would not block a merge by itself (SCM-06, open; read again on 5 Dec 2026: the ruleset is unchanged since 21 Nov) <!-- TODO(M3 final): record whether the required status check was added, or the team's decision to leave it out -->.
+The ruleset `main-protection` requires one approval from a non-author and merge commits only on `main` and `develop`, but it does not list the CI check as a required status check, so a red build would not block a merge by itself (SCM-06, open). Read again on 6 Dec 2026, the ruleset is unchanged since 21 Nov: no required status check was added for M3, and audit finding AUD-02 stays open.
 
 ### 5.2 Evidence of runs
 
@@ -467,15 +467,15 @@ M3 runs by branch at that collection ("last run" is the latest run in it); the p
 | `feature/origination-review-fixes` | #38, merged | 4 | 4 | 47341096133 |
 | `feature/persistence-ledger-index` | #39, merged | 3 | 3 | 47344998025 |
 | `develop` (after the merges) | - | 15 | 12 | 47344890783 |
-| `feature/delinquency-write-off` | #31, open | 2 | 2 | 47084009686 |
+| `feature/delinquency-write-off` | #31, open (merged 6 Dec) | 2 | 2 | 47084009686 |
 | `feature/persistence-transaction-template` | #34, closed unmerged | 5 | 5 | 47130817890 |
 | `feature/products-reporting-m3-hassan` | #36, open (into `main`) | 6 | 4 | 47387015408 |
 | `feature/products-rate-aware-schedule` | #40, closed unmerged | 2 | 2 | 47360379495 |
 | `main` | - | 1 | 1 | 45050930070 |
 
-On `develop` all 15 runs passed the `build` job; the 3 failures are the `qr-evidence` job, which runs after a merge and so reports rather than blocks. After the collection, each of the six merges of 5 Dec ran on `develop`: the `qr-evidence` job failed at `c300447` (47531821467), the merge of PR #24, and passed at the five merges from `e97970e` (PR #39) to `21b7901` (4.4). PR #41's branch had no run at the collection.
+On `develop` all 15 runs passed the `build` job; the 3 failures are the `qr-evidence` job, which runs after a merge and so reports rather than blocks. After the collection, each of the six merges of 5 Dec ran on `develop`: the `qr-evidence` job failed at `c300447` (47531821467), the merge of PR #24, and passed at the five merges from `e97970e` (PR #39) to `21b7901` (4.4). PR #41's branch had no run at the collection. On 6 Dec the merge of PR #31 ran on `develop` (47642799919, `30dadcd`), and both jobs passed.
 
-<!-- TODO(M3 final): re-collect on submission day (same command, same split), here and in qa/scm-evidence.md; the main run for m3-baseline -->
+<!-- TODO(M3 final): re-collect on submission day (same command, same split), here, in the CI tile at the top and in qa/scm-evidence.md; the main run for m3-baseline -->
 
 The gate was shown to fail before it was trusted (CAPA-012): at a threshold of 0.99 the build fails with "branches covered ratio is 0.87"; at 0.60 it passes.
 
@@ -532,7 +532,7 @@ flowchart TB
 
 ### 6.2 Rules enforced in every build
 
-`ArchitectureTest` (ArchUnit 1.3.0) runs in `build` and in CI with the five M2 rules: no cycles between module packages (C-03); `common`, `ledger`, `origination` and `delinquency` never depend on `persistence` or `web`; `common` depends on no module; `ledger` never depends on `origination` or `delinquency`; `origination` never depends on `ledger` or `delinquency`. Since PR #19 `origination` also depends on `products`, an edge the M1 component view allows; the last rule only ever forbade `ledger` and `delinquency`, so its method was renamed from `originationDependsOnlyOnTheKernel` to `originationDependsOnNeitherLedgerNorDelinquency` (`c3c022d`, no assertion changed). All five rules pass on `develop` at `21b7901`, with the `web` edges of PR #35 (CI run 47544296420).
+`ArchitectureTest` (ArchUnit 1.3.0) runs in `build` and in CI with the five M2 rules: no cycles between module packages (C-03); `common`, `ledger`, `origination` and `delinquency` never depend on `persistence` or `web`; `common` depends on no module; `ledger` never depends on `origination` or `delinquency`; `origination` never depends on `ledger` or `delinquency`. Since PR #19 `origination` also depends on `products`, an edge the M1 component view allows; the last rule only ever forbade `ledger` and `delinquency`, so its method was renamed from `originationDependsOnlyOnTheKernel` to `originationDependsOnNeitherLedgerNorDelinquency` (`c3c022d`, no assertion changed). All five rules pass on `develop` at `30dadcd`, with the `web` edges of PR #35 (CI run 47642799919).
 
 ### 6.3 The three patterns in the final code
 
@@ -651,13 +651,13 @@ classDiagram
 | Disbursement credit leg | `PRINCIPAL_DISBURSEMENT` only | New `EntryType.DISBURSEMENT_PAYOUT`, credit | Without a credit leg a disbursement cannot balance (BR-23); the same reasoning as `PENALTY_INCOME` at M2 |
 | Penalty owed to posting | M2: a `PenaltyLookup` per instalment given to `ScheduleInstalmentsDueSource`; M3 plan item `PenaltyLookup` | Decorator `PenaltyOwingInstalmentsDueSource` puts the loan's unpaid penalty on the oldest instalment | Penalty is accrued per loan (one `PENALTY_ACCRUAL`/`PENALTY_INCOME` pair per loan and date), so no per-instalment figure exists to look up; wrapping the source avoided editing another member's class. `PenaltyLookup.NONE` remains the default in `ScheduleInstalmentsDueSource` |
 | SQLite journal mode | M1 section 3.6: `BEGIN IMMEDIATE` and a busy timeout (default rollback journal) | Write-ahead logging, `synchronous` `FULL` (PR #23) | Measured locally: QR-01 median 45.4 s with 9 failed tasks before, 19.3 s with none after; no task has failed in any CI run since (4.4); a committed write still survives power loss |
-| Index on the ledger | M1 section 3.7 names no index; schema versions 1 to 5 had none on `ledger_entry (loan_id)` | Schema version 6 adds `ledger_entry_loan` (PR #39) | Without it each loan's ledger read scanned the whole table, and QR-01 failed in CI (DEF-051); with it the median is 5.2 to 7.1 s (4.4). Version 6 only adds the index, so no ledger row is touched (QR-05) |
+| Index on the ledger | M1 section 3.7 names no index; schema versions 1 to 5 had none on `ledger_entry (loan_id)` | Schema version 6 adds `ledger_entry_loan` (PR #39) | Without it each loan's ledger read scanned the whole table, and QR-01 failed in CI (DEF-051); with it the median is 5.2 to 11.1 s (4.4). Version 6 only adds the index, so no ledger row is touched (QR-05) |
 | Posting transaction | M1 section 3.6: each account's work in one `BEGIN IMMEDIATE` transaction; M2: the ledger write and the loan save were two transactions | `TransactionalPoster` runs each posting through the `PostingTransaction` role, which `SqlitePostingTransaction` implements; the loan and ledger repositories join its transaction (Tughral Hussain; PR #29) | The role is declared in `ledger`, so the ledger stays free of SQL, and the transaction is a decorator, so `CoreRepaymentPoster` was not changed; a second process now waits for the write lock instead of losing an update (DEF-022) |
 | Import audit line | RTM FR-31 design element "import job (per file)" | `CompositionRoot.importStatement` writes one `ImportAuditLine` per file, completed or refused (PR #24); the `import` mode prints it when the run ends | A file refused before the job exists (an unknown bank, a missing column) must still leave a line; only the root sees both outcomes |
 | Bank dispatch | M2: a shared adapter base class "when a third bank is added" | `StatementAdapters` lookup table now; the about 20 repeated lines inside the two adapters stay | The table removed the literal conditionals PMD reported; the base class still waits for a third bank, as M2 reasoned |
 | Double reversal on upgrade (DEF-023) | Migration fails with a generic error | The version-2 step names each entry reversed more than once and changes nothing (PR #32; red `fbdf780`, green `d2323e9`) | Removing a ledger reversal automatically would break BR-24; a person decides |
-| Web request handling | `TellerWebServer` routes, parses and renders | Route table and one `PageHandler` class per page (C-1, PR #25, 3.3) | Tughral Hussain chose a route table over a web framework (no new dependency), copy-on-write maps instead of locks, and the table's duplicate check to protect the built-in pages <!-- TODO(M3 final): Tughral Hussain to confirm the wording --> |
-| Write-off | Write-off listed, not posted (T-03) | `LoanAccount.writeOff` and the balanced `WRITE_OFF` debit / `PRINCIPAL_WRITTEN_OFF` credit pair, schema version 4 (C-2, PR #26); the engine's posting (I-07) is PR #31, ready and awaiting review, not merged | Tughral Hussain followed the event-debit / counterpart-credit pattern of disbursement and penalty accrual; the written-off account keeps its outstanding principal as the amount written off. PR #31 was held as a draft until paid-to-date existed, because without it a loan paid on time would reach 180 days past due and be written off; paid-to-date merged with PR #41, and PR #31 adds a test that an on-time payer is not written off (`c3222b7`) <!-- TODO(M3 final): #31 merged or not --> |
+| Web request handling | `TellerWebServer` routes, parses and renders | Route table and one `PageHandler` class per page (C-1, PR #25, 3.3) | Tughral Hussain's PR #25 uses a route table rather than a web framework (no new dependency), copy-on-write maps instead of locks, and the table's duplicate check to protect the built-in pages |
+| Write-off | Write-off listed, not posted (T-03) | `LoanAccount.writeOff` and the balanced `WRITE_OFF` debit / `PRINCIPAL_WRITTEN_OFF` credit pair, schema version 4 (C-2, PR #26); the engine posts it (I-07, PR #31, merged 6 Dec): `DailyResultStore` gains `account` and a six-argument `record` that also takes the written-off account, the five-argument `record` stays as a default method so its callers did not change, and `SqliteDailyResultStore` saves the loan's new status with its snapshot and ledger lines in one transaction | Tughral Hussain followed the event-debit / counterpart-credit pattern of disbursement and penalty accrual; the written-off account keeps its outstanding principal as the amount written off. PR #31 was held as a draft until paid-to-date existed, because without it a loan paid on time would reach 180 days past due and be written off; paid-to-date merged with PR #41, and PR #31 adds a test that an on-time payer is not written off (`c3222b7`). Advance credit is still not read back, so FR-25 stays partial (DEF-053) |
 
 ## 7. Final documentation
 
@@ -688,7 +688,7 @@ The database is the file `microlend.db` in the working directory, created and mi
 | Pattern rationale: problem, participants, rejected alternatives | M1 section 5 (plan); M2 section 2 (as built, with class views); section 6.3 here (final changes) |
 | Concurrency design and its tests | M1 section 3.6; M2 section 4; section 4 here |
 | Business rules BR-01 to BR-43 (frozen) | `docs/business-rules.md` |
-| Requirements traceability | `qa/rtm.md` (version 3.0 at M3) <!-- TODO(M3 final): RTM version number at the final build --> |
+| Requirements traceability | `qa/rtm.md` (version 3.1, `develop` at `30dadcd`) |
 | Defects and CAPA (DEF-001 to DEF-054, CAPA-001 to CAPA-013) | `qa/defect-log.md` |
 | Static analysis triage | `qa/static-analysis-report.md` |
 | Team decisions D-01 to D-06 and open items T-01 to T-05 | `docs/planning/team-decisions.md` |
@@ -706,12 +706,11 @@ The demonstration runs from the submitted build: `git checkout m3-baseline`, a f
 | 1 | Build and gates | `.\gradlew.bat build coverageGate`; open the JaCoCo report | Tests, Checkstyle at 0 warnings, coverage above the 60% gate | Muhammad Ibrahim |
 | 2 | Reference data | `.\gradlew.bat run --args="seed-demo"` | Three products, one per kind (BR-11) | Hassan Khalid |
 | 3 | Loan creation and schedule | The new-loan page, `http://127.0.0.1:8080/loans/new` (PR #35) | An approval with grade, capped amount and rate (BR-09, BR-10), and its schedule at that rate (Factory Method, C-3); a rejection with its reason (BR-08) | Muhammad Ibrahim, Hassan Khalid |
-| 4 | Teller posting | `http://127.0.0.1:8080`, pay the first instalment | Allocation penalty -> fees -> interest -> principal (BR-18); a refused posting (zero amount) answered with its reason, not a stack trace; the Decorator chain in `CompositionRoot` | Tughral Hussain |
+| 4 | Teller posting | `http://127.0.0.1:8080`, pay the first instalment and no more: an overpayment becomes advance credit, which is not read back when the next instalment falls due (DEF-053) | Allocation penalty -> fees -> interest -> principal (BR-18); a refused posting (zero amount) answered with its reason, not a stack trace; the Decorator chain in `CompositionRoot` | Tughral Hussain |
 | 5 | End of day | End-of-day page for a date after the second due date | Days past due, classification, penalty pair, re-run records nothing (BR-33) | Muhammad Ibrahim |
-| 6 | Statement and portfolio | No page on `develop`: the statement page, the DEF-028 fix and the portfolio report are on PR #36, not merged; `StatementRendererTest` exercises the renderer <!-- TODO(M3 final): Hassan Khalid to decide what step 6 shows, as PR #36 is not merged --> | The statement for a date range (FR-28); PAR30, provision coverage and collection efficiency (BR-36 to BR-38) are not built on `develop` | Hassan Khalid |
+| 6 | Statement and portfolio | No page on `develop`: the statement page, the DEF-028 fix and the portfolio report are on PR #36, which was not merged. `.\gradlew.bat test --tests "pk.edu.giki.microlend.reporting.StatementRendererTest"` exercises the renderer | The statement for a date range (FR-28). The portfolio report (PAR30, provision coverage and collection efficiency, BR-36 to BR-38) and its CSV export (FR-29, FR-30, FR-32) are not delivered | Hassan Khalid |
 | 7 | Bank import | `run --args="import HBL <file>"` twice; the server may stay up (DEF-022, PR #29) | Adapter; the second import refuses every row as a duplicate (BR-25); each run prints its file's audit line (FR-31, PR #24; 4.5) | Muhammad Ibrahim |
 | 8 | Concurrency and faults | `.\gradlew.bat test --tests "pk.edu.giki.microlend.EndOfDayFaultInjectionTest"`; the `qr-evidence` CI artifact of the final build | Two injected failures handled; QR-01 and QR-06 results (4.4) | Muhammad Ibrahim |
 | 9 | Repository evidence | A pull request's commits and its CI run | Red, green and refactor commits; CI warnings for the TDD trail | Each member, own PR |
 
-<!-- TODO(M3 final): a demo statement file whose Loan Ref matches the loan created in step 3; the test-resource statements name LN-1 etc. -->
-<!-- TODO(M3 final): with paid-to-date merged (DEF-024, PR #41), a second payment on a paid instalment becomes advance credit; in step 4 do not pay two instalments at once, as the credit is not read back when the second falls due (DEF-053) -->
+For step 7, Muhammad Ibrahim prepares the statement file at the demonstration with the loan id shown in step 3. Loan ids are generated (`LN-` and eight random characters), so the test-resource statements, which name LN-1, cannot be reused.

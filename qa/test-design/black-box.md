@@ -474,7 +474,7 @@ Also EC-75/EC-76: a leading UTF-8 byte-order mark is accepted (`HblStatementAdap
 |---|---|---|---|---|
 | TC-LED-09.1 | teller "teller.amina" posts 10.00; operator given as "  teller.amina " | one audit line naming "teller.amina" (trimmed) | EC-79 | automated `AuditLoggingPosterTest#auditsSuccess`, `#trimsOperator`; on SQLite in `CompositionRootTest#tellerChainPostsAuditsAndTimes` |
 | TC-LED-09.2 | operator null, "" or "   " | refused; nothing forwarded or audited | EC-80 | automated `AuditLoggingPosterTest#refusesAnonymousPosting` |
-| TC-LED-09.3 | file with 3 rows imported | exactly 1 audit line | EC-81 | designed. `StatementImportJob` exists (FR-20) but writes no audit line per file; the import chain has no per-posting audit (`CompositionRootTest#importChainGuardsOutermost`) |
+| TC-LED-09.3 | file with 3 rows imported | exactly 1 audit line | EC-81 | automated `StatementImportWiringTest#eachImportRecordsOneAuditLine`, `#malformedFileRecordsOneLine` (`ImportAuditLine`, PR #24) |
 | TC-LED-09.4 | posting refused by the wrapped poster | audit line with the reason; same exception rethrown | EC-87 | automated `AuditLoggingPosterTest#auditsRefusal` |
 | TC-LED-09.5 | operator named on the teller web form | the posting is made as that operator, and the name does not carry over to the next request | EC-79 | automated `TellerWebServerTest#postsCashPayment` |
 
@@ -636,7 +636,7 @@ Basis paths of `classify` for these inputs: `qa/test-design/white-box.md`, secti
 |---|---|---|---|
 | TC-DEL-05.1 | 179 | not written off | automated `ProvisioningAndWriteOffTest#notYetWrittenOff` |
 | TC-DEL-05.2 | 180 | not written off ("more than 180") | automated `ProvisioningAndWriteOffTest#notYetWrittenOff` |
-| TC-DEL-05.3 | 181 | written off; outstanding principal moved to write-off | partly automated: the decision in `ProvisioningAndWriteOffTest#writtenOffAfter180`, and the loan listed as due for write-off in the end-of-day report in `EndOfDayEngineTest#writeOffDueIsReported`. The write-off posting itself (loan status and the principal moved) is not built (team decision open item T-03) |
+| TC-DEL-05.3 | 181 | written off; outstanding principal moved to write-off | automated: the decision in `ProvisioningAndWriteOffTest#writtenOffAfter180`; end of day writes the loan off and moves its principal in one balanced pair in `EndOfDayEngineTest#writesOffALoanMoreThan180DaysPastDue`, and on SQLite only once in `SqliteDailyResultStoreTest#engineWritesOffOnce` (PR #31); at 180 days `EndOfDayEngineTest#notWrittenOffAtExactly180Days` |
 
 ### 6.6 FR-26 - idempotent end of day (BR-33) - TC-DEL-06
 
@@ -699,7 +699,7 @@ test basis.
 
 | QR | Black-box check | Status |
 |---|---|---|
-| QR-01 | 10,000 loans, 4 threads, 5 runs: median <= 20 s, none > 25 s | designed (`EndOfDayPerformanceTest`) |
+| QR-01 | 10,000 loans, 4 threads, 5 runs: median <= 20 s, none > 25 s | automated: `EndOfDayPerformanceTest#tenThousandLoans` (tag `qr-evidence`), run by the `qr-evidence` CI job after every push to `develop` or `main` (PR #23), not by `./gradlew build` |
 | QR-02 | 30 golden schedules, 0 discrepancies | partly automated: 3 (one per product, TC-PRD-01) in `GoldenScheduleTest`; the other 27 are an M3 target |
 | QR-03 | failure at >= 10 injected points leaves the ledger balanced | automated: 14 points in `PostingFaultInjectionTest#failureLeavesLedgerBalancedWithNoOrphans` (TC-LED-04.4), plus `SqliteLedgerRepositoryTest#appendAllIsAtomic`; the demonstration half of the verification method is still owed |
 | QR-05 | 0 mutators; 0 `UPDATE`/`DELETE` on `ledger_entry` | automated in part: `LedgerEntryTest#noMutators`, `LedgerImmutabilityTest#writerCanOnlyAppend`, `SqliteLedgerRepositoryTest#noMutatingSqlAgainstLedger`; the Fagan checklist item (INS-01) is still owed |
@@ -712,6 +712,8 @@ package cycles) by `ArchitectureTest#noCyclesBetweenModules` on every build.
 
 ## 9. Coverage summary
 
+At the final build (`develop` at `30dadcd`, 609 tests, all passing): 175 automated, 11 designed only
+(PR #31 automated TC-DEL-05.3 in full; PR #24 automated TC-LED-09.3). Before that, at M2:
 "Automated" means in JUnit in the integrated build (492 tests, all passing), partial command-
 or schema-level automation included; "designed only" includes TC-REP-02.4, blocked on a rule
 decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161` (182 tests):
@@ -736,7 +738,7 @@ decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161
 | FR-18 | BR-25 | 6 | 0 | 7 | 7 | 0 (pairs kept in SQLite since `8401031`) |
 | FR-19 | BR-26 | 3 | 0 | 6 | 6 | 0 |
 | FR-20 | - | 4 | 0 | 4 | 4 | 0 |
-| FR-31 | - | 4 | 0 | 5 | 4 | 1 (per-file import audit) |
+| FR-31 | - | 4 | 0 | 5 | 5 | 0 |
 | FR-08 | BR-11, BR-17 | 3 | 0 | 3 | 3 | 0 |
 | FR-09 | BR-12 | 4 | 6 | 6 | 5 | 1 (TC-PRD-02.5; TC-PRD-02.2 partly automated) |
 | FR-10 | BR-13 | 3 | 5 | 5 | 5 | 0 |
@@ -746,16 +748,16 @@ decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161
 | FR-22 | BR-29 | 2 | 3 | 3 | 3 | 0 |
 | FR-23 | BR-30 | 6 | 9 | 6 | 6 | 0 |
 | FR-24 | BR-31 | 5 | 0 | 5 | 5 | 0 |
-| FR-25 | BR-32 | 2 | 3 | 3 | 3 | 0 (TC-DEL-05.3 partly automated: the write-off posting is not built) |
+| FR-25 | BR-32 | 2 | 3 | 3 | 3 | 0 |
 | FR-26 | BR-33 | 2 | 0 | 3 | 3 | 0 |
 | FR-27 | BR-34 | 3 | 0 | 3 | 3 | 0 |
 | FR-28 | BR-35 | 3 | 2 | 3 | 3 | 0 |
 | FR-29 | BR-36 to BR-38 | 3 | 2 | 4 | 0 | 4 (1 blocked on a rule decision) |
 | FR-30, FR-32 | BR-39 (FR-30 only) | 2 | 0 | 2 | 0 | 2 |
-| **Total** | | **127** | **88** | **186** | **174** | **12** |
+| **Total** | | **127** | **88** | **186** | **175** | **11** |
 
-By module: ledger (4.1 to 4.9) 58 of 62 automated, the other 4 being TC-LED-03.2, .4, .5
-(payoff - 0.01 and per-product payoff) and TC-LED-09.3, with TC-LED-08.1 to .4 automated on 21 Nov;
+By module: ledger (4.1 to 4.9) 59 of 62 automated, the other 3 being TC-LED-03.2, .4, .5
+(payoff - 0.01 and per-product payoff), with TC-LED-08.1 to .4 automated on 21 Nov and TC-LED-09.3 by PR #24;
 origination (3.1 to 3.7) 47 of 47; delinquency (6.1 to 6.7) 30 of 30; `products` (5.1 to 5.5)
 20 of 21, all but TC-PRD-02.5; `reporting` (7.1 to 7.3) 3 of 9, the statement only;
 `common` (2.1, 2.2) 16 of 17.
