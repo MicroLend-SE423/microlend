@@ -119,7 +119,7 @@ The risk is financial, not safety-related: a wrong figure does not crash, it flo
 | ArchUnit | 1.3.0 | No module cycles; layering (C-03) | Every build |
 | JaCoCo | 0.8.12 | Coverage; complexity per method (QR-04) | Every build; gate in CI from M3 |
 | Checkstyle | 10.18.2, `config/checkstyle.xml` | Coding standard, C-01 | Every build, 0 warnings allowed |
-| PMD | 7.7.0, `config/pmd-init.gradle` | Error-prone and design problems | On demand, once per milestone at least |
+| PMD | 7.7.0, `config/pmd-init.gradle` | Error-prone and design problems | In CI on every push since PR #21 (report only); on demand locally |
 | PIT | plugin `info.solidsoft.pitest` 1.15.0, JUnit 5 plugin 1.2.1 | Do the tests detect injected faults? | On demand from M3 |
 | GitHub Actions, ruleset, `CODEOWNERS`, PR template, `gh` | `ubuntu-latest`; actions v4 | Build and gates on every change; SCM evidence | Every push and PR |
 | pandoc, `pagedjs-cli` ^0.4.3, `@mermaid-js/mermaid-cli` ^12.0.0 | `docs/package.json` | PDFs built from the markdown records | Each submission |
@@ -204,7 +204,7 @@ Results go into `qa/test-execution-report.md` and `qa/final-audit.md`; a criteri
 | Merge commits only; no force push | Ruleset; merge buttons | Held, except one approved force push (SCM-04, 10.5) |
 | CI green before merge | `.github/workflows/build.yml` | 94 of 97 runs passed (4 Oct to 22 Nov), 3 failures explained |
 
-The ruleset has no required-status-check rule, so a failing run does not block the merge button; the reviewer's practice is the control. **M3:** `develop` gained 24 `test(red)` and 24 green commits since `m2-baseline`, and no green commit changes `src/test`. Every merged M3 PR has a non-author approval and a merge commit. `develop` CI failed three times (twice on `c366a67`, once on `c300447`), each time because QR-01 missed its target in the `qr-evidence` job, and merging continued: the missing required status check was a real gap (R13). The five merges after PR #39 all passed <!-- TODO(M3 final): total CI run counts for M3 -->.
+The ruleset has no required-status-check rule, so a failing run does not block the merge button; the reviewer's practice is the control. **M3:** `develop` gained 24 `test(red)` and 24 green commits since `m2-baseline`, and no green commit changes `src/test`. Every merged M3 PR has a non-author approval and a merge commit. `develop` CI failed four times (once on `90d9a6a`, twice on `c366a67`, once on `c300447`), each time because QR-01 missed its target in the `qr-evidence` job, and merging continued: the missing required status check was a real gap (R13). PR #39's merge and the four after it (#29, #41, #38, #35; runs 47544103819 to 47544296420) all passed <!-- TODO(M3 final): total CI run counts for M3 -->.
 
 **5.2.2 Evaluate environments.** The build pins a Java 21 toolchain with no resolver, so a machine without JDK 21 fails rather than compiling differently; the wrapper pins Gradle 8.10.2. Members build on Windows, CI on Linux; CI is the single source of truth for a green build. The one environment failure was the lost executable bit on `gradlew` (two runs on 4 Oct 2026).
 
@@ -308,7 +308,7 @@ The repository `github.com/MicroLend-SE423/microlend` is the single store. Any r
 
 ### 8.3 Static-analysis triage
 
-Checkstyle is a build gate and has reported 0 findings throughout. PMD 7.7.0 runs on demand from `config/pmd-init.gradle` with six rule categories, report only. Fixed and deferred findings become DEF rows (DEF-001 to DEF-005, DEF-017, DEF-029, DEF-030); false positives stay in the report with a reason. At M2 the integrated build had 122 findings: 10 accepted, 28 deferred, 84 false positive. At M3 PMD is re-run on the final build, and each CAPA-003 refactoring reports PMD complexity before and after. CAPA-002 planned PMD as a CI step at M3; the M3 workflow change adds only the coverage gate (section 12). <!-- TODO(M3 final): M3 PMD run, counts and dispositions -->
+Checkstyle is a build gate and has reported 0 findings throughout. PMD 7.7.0 runs from `config/pmd-init.gradle` with six rule categories, report only: in CI on every push since PR #21 (`224d913`, 3 Dec), and on demand locally. Fixed and deferred findings become DEF rows (DEF-001 to DEF-005, DEF-017, DEF-029, DEF-030); false positives stay in the report with a reason. At M2 the integrated build had 122 findings: 10 accepted, 28 deferred, 84 false positive. At M3 PMD is re-run on the final build, and each CAPA-003 refactoring reports PMD complexity before and after. CAPA-002 planned PMD as a CI step at M3, and PR #21 added it, report only (section 12). <!-- TODO(M3 final): M3 PMD run, counts and dispositions -->
 
 ### 8.4 Milestone audits and the final audit
 
@@ -414,7 +414,7 @@ The M1 predictions, checked: (1) *appraisal dominates*: untestable without hours
 | Inspect `RepaymentAllocator` and `DelinquencyClassifier` (3.1 note) | INS-01 covers the repayment path in two meetings; `DelinquencyClassifier` not scheduled | Scope recounted on the merged posting path (R1) | INS-01 plan |
 | Rate 100 to 200 LOC per hour (3.1 note) | 100 to 125 preparation, at most 150 per meeting hour | Process defined in full at M2 | `qa/inspections/README.md` |
 | 60% coverage gate (5.1.3) | Not in CI before M3, and never executed | Deferred as an M3 requirement, then found inert | DEF-008, DEF-031 |
-| QR-04 metric report in CI | Measured on demand; PMD not in CI at M3 as CAPA-002 planned | PMD kept report-only | CAPA-002 |
+| QR-04 metric report in CI | PMD runs in CI on every push since PR #21 (`224d913`, 3 Dec), as CAPA-002 planned, but report only: findings do not fail the build | PMD kept report-only | CAPA-002 |
 | QR-06 repeated 50 times by a scheduled CI job; QR-01 timings at each milestone | Neither built at M2. Built at M3: the `qr-evidence` CI job runs QR-06 50 times and `EndOfDayPerformanceTest` on every push to `develop` (PR #23) | Moved to M3 in `docs/planning/m2-handoff-ibrahim.md` (I-07, I-11), but not listed in `docs/planning/m3-plan.md` | RTM QR-01, QR-06 |
 | 30 golden schedules before coding (R1) | 3 at M2, written with the code | `products` started late (R2, R9) | RTM QR-02 |
 | "Zero open critical defects" (5.1.3) | "No open Major defect with money impact" | V&V plan and defect log used different scales | 6.7 |
