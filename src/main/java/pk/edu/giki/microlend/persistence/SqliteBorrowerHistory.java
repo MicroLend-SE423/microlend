@@ -10,7 +10,8 @@ import pk.edu.giki.microlend.origination.BorrowerHistoryLookup;
 
 /**
  * SQLite implementation of {@link BorrowerHistoryLookup}: a customer's history is read from
- * their stored loans and end-of-day snapshots in one query.
+ * their stored loans and end-of-day snapshots in one query, inside the write transaction open
+ * on this thread if there is one (DEF-048).
  *
  * <p>An active loan's regular monthly instalment is taken as its smallest instalment: the
  * first can carry interest accrued during a grace period (BR-13) and a bullet loan's last
@@ -44,8 +45,16 @@ public final class SqliteBorrowerHistory implements BorrowerHistoryLookup {
     @Override
     public BorrowerHistory historyOf(final String customerId) {
         Objects.requireNonNull(customerId, "customer id is required");
-        try (Connection connection = database.connect();
-             PreparedStatement select = connection.prepareStatement(HISTORY)) {
+        try {
+            return database.read(connection -> historyOf(connection, customerId));
+        } catch (SQLException e) {
+            throw new PersistenceException("could not read the history of customer " + customerId, e);
+        }
+    }
+
+    private static BorrowerHistory historyOf(final Connection connection, final String customerId)
+        throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(HISTORY)) {
             select.setString(1, customerId);
             select.setString(2, customerId);
             select.setString(3, customerId);
@@ -56,8 +65,6 @@ public final class SqliteBorrowerHistory implements BorrowerHistoryLookup {
                 return new BorrowerHistory(Paisa.toMoney(row.getLong(5)), row.getInt(2),
                     row.getInt(1), row.getInt(4), row.getInt(3) == 1);
             }
-        } catch (SQLException e) {
-            throw new PersistenceException("could not read the history of customer " + customerId, e);
         }
     }
 }
