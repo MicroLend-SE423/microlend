@@ -74,7 +74,7 @@ Sections 1 to 7 keep the Annex C numbering of the M1 outline, so earlier referen
 
 ### 3.2 Project documents
 
-`docs/M1-SE423-Proposal-OOD-Pattern-Plan.md` and `docs/M1-SE431-Quality-Requirements-RTM-SQAP.md` (design, quality requirements, RTM v1, SQAP outline, CoQ estimate); `docs/M2-SE423-Architecture-Implementation.md` and `docs/M2-SE431-Verification-Baseline.md` (M2 build and verification baseline); the M3 SE423 and SE431 documents <!-- TODO(M3 final): file names -->; `README.md`, `.github/` and `config/` (branch rules, ownership, gates).
+`docs/M1-SE423-Proposal-OOD-Pattern-Plan.md` and `docs/M1-SE431-Quality-Requirements-RTM-SQAP.md` (design, quality requirements, RTM v1, SQAP outline, CoQ estimate); `docs/M2-SE423-Architecture-Implementation.md` and `docs/M2-SE431-Verification-Baseline.md` (M2 build and verification baseline); the M3 SE423 and SE431 documents (`docs/M3-SE423-Final-System.md`, `docs/M3-SE431-Final-SQA.md`); `README.md`, `.github/` and `config/` (branch rules, ownership, gates).
 
 ## 4. SQA plan overview
 
@@ -100,7 +100,7 @@ M2 deviated: with no lead assigned by 16 Nov, D-05 made Muhammad Ibrahim lead fo
 
 **Independence.** Three people cannot have an organisationally independent QA function. Substitutes, with their limits:
 
-1. **Non-author approval** under ruleset `main-protection` (10.2). PRs #8 to #13 complied; six earlier merges did not (DEF-006, CAPA-001). On PRs #11 to #13 the reviewer also made the last, metadata-only push (SCM-05). Hassan Khalid reviewed none of the six, so CAPA-001's preventive action (every member reviews a PR each milestone) was not met at M2. <!-- TODO(M3 final): reviewers of the M3 PRs -->
+1. **Non-author approval** under ruleset `main-protection` (10.2). PRs #8 to #13 complied; six earlier merges did not (DEF-006, CAPA-001). On PRs #11 to #13 the reviewer also made the last, metadata-only push (SCM-05). Hassan Khalid reviewed none of the six, so CAPA-001's preventive action (every member reviews a PR each milestone) was not met at M2. At M3 every PR merged into `develop`, #16 to #41, has an approving review by a non-author: Tughral Hussain approved Muhammad Ibrahim's and Ibrahim approved Tughral's. Hassan Khalid reviewed PRs #28 (approval) and #29 (changes requested), and both reviews were later dismissed (the second by the team lead, after no reply to the authors' answer). So the preventive action was met by all three members, but the approvals that let the M3 PRs merge came from two.
 2. **Inspection roles:** the author never moderates, reads or records their own inspection.
 3. **External inspector** from another team: none assigned, so INS-01 has not been held (R3, 8.2).
 4. **Independent code review** of the M2 code (DEF-018 to DEF-023).
@@ -177,7 +177,7 @@ Milestones: M1 (Week 6, `m1-baseline` 10 Oct 2026); M2 (Week 10, submitted 22 No
 | QR-05 | Security: integrity | No mutator on `LedgerEntry`; no `UPDATE` or `DELETE` on `ledger_entry` | Inspection; `LedgerImmutabilityTest`; source scan | Tests pass; inspection item owed |
 | QR-06 | Reliability: maturity | 50 runs: no lost update or double accrual; balances equal a single-threaded run | `ConcurrentTellerAndEndOfDayTest` | Passes once per build; 50 runs not set up |
 
-Final status: `qa/rtm.md` v3 section 2 and `qa/test-execution-report.md`. <!-- TODO(M3 final): one-line final status per QR -->
+Final status: `qa/rtm.md` v3 section 2 and `qa/test-execution-report.md`. At `develop` `21b7901`, from the `qr-evidence` CI job (run 47544296420) and the test sources: **QR-01 met**, median 5.5 s and slowest 5.6 s, no failed task (before PR #39 indexed `ledger_entry` by loan, it failed at a 28.9 s median, DEF-051). **QR-02 not met**, 3 of 30 golden schedules. **QR-03** `PostingFaultInjectionTest` at 14 points, plus a failure inside the production transaction (PR #29). **QR-06 met**, 50 of 50 runs. QR-04 and QR-05 come from the final build <!-- TODO(M3 final): QR-04 figures; QR-05 inspection item -->.
 
 **5.1.3 Evaluate product for acceptability.** The acceptance gate for the build at `m3-baseline`:
 
@@ -204,7 +204,7 @@ Results go into `qa/test-execution-report.md` and `qa/final-audit.md`; a criteri
 | Merge commits only; no force push | Ruleset; merge buttons | Held, except one approved force push (SCM-04, 10.5) |
 | CI green before merge | `.github/workflows/build.yml` | 94 of 97 runs passed (4 Oct to 22 Nov), 3 failures explained |
 
-The ruleset has no required-status-check rule, so a failing run does not block the merge button; the reviewer's practice is the control. <!-- TODO(M3 final): red/green pairs, PR conformance and CI run counts for M3 -->
+The ruleset has no required-status-check rule, so a failing run does not block the merge button; the reviewer's practice is the control. **M3:** `develop` gained 24 `test(red)` and 24 green commits since `m2-baseline`, and no green commit changes `src/test`. Every merged M3 PR has a non-author approval and a merge commit. `develop` CI failed three times (twice on `c366a67`, once on `c300447`), each time because QR-01 missed its target in the `qr-evidence` job, and merging continued: the missing required status check was a real gap (R13). The five merges after PR #39 all passed <!-- TODO(M3 final): total CI run counts for M3 -->.
 
 **5.2.2 Evaluate environments.** The build pins a Java 21 toolchain with no resolver, so a machine without JDK 21 fails rather than compiling differently; the wrapper pins Gradle 8.10.2. Members build on Windows, CI on Linux; CI is the single source of truth for a green build. The one environment failure was the lost executable bit on `gradlew` (two runs on 4 Oct 2026).
 
@@ -215,7 +215,7 @@ The ruleset has no required-status-check rule, so a failing run does not block t
 
 **5.2.4 Measure processes.** Of the three M1 measures, inspection rate cannot be measured while INS-01 is not held; defect-removal effectiveness by phase comes from the defect log's source and date columns; rework share is not measured, as effort is not time-logged. Added: CI pass rate, PR review conformance, red/green pairs per PR, CAPA closure rate. <!-- TODO(M3 final): values, as reported in qa/gqm.md -->
 
-**5.2.5 Assess staff skill and knowledge (training).** M1 recorded that concurrency, white-box design, static analysis and Fagan inspection would be taught after they had to be designed for (R7, exposure 16). The team designed structures early, deferred technique detail until each lecture, and started at M1 the evidence streams that cannot be rebuilt later (TDD trail, CI history, baselines). Each skill was then checked against a tool: V(G) computed two ways and compared with JaCoCo and PMD; the QR-06 test shown to fail in 3 of 3 runs with `LockingPoster` removed; every PMD finding triaged. Fagan inspection remains unpractised. R7 fell from 16 to 8 at M2. Before the demonstration each member must explain their module, pattern, refactoring and tests without notes (`docs/planning/m3-plan.md`). <!-- TODO(M3 final): R7 exposure at M3 -->
+**5.2.5 Assess staff skill and knowledge (training).** M1 recorded that concurrency, white-box design, static analysis and Fagan inspection would be taught after they had to be designed for (R7, exposure 16). The team designed structures early, deferred technique detail until each lecture, and started at M1 the evidence streams that cannot be rebuilt later (TDD trail, CI history, baselines). Each skill was then checked against a tool: V(G) computed two ways and compared with JaCoCo and PMD; the QR-06 test shown to fail in 3 of 3 runs with `LockingPoster` removed; every PMD finding triaged. Fagan inspection remains unpractised. R7 fell from 16 to 8 at M2, and to 4 (mitigated) at M3. Before the demonstration each member must explain their module, pattern, refactoring and tests without notes (`docs/planning/m3-plan.md`).
 
 ## 6. Additional considerations
 
@@ -237,7 +237,7 @@ Every push and PR re-runs the full suite, Checkstyle and (from M3) the coverage 
 
 ### 6.5 Risk management and risk to performing SQA
 
-`qa/risk-register.md` gives each risk probability, consequence, exposure E = P x C, priority, mitigation, owner, status and residual exposure. It is re-scored each milestone and when a risk materialises or closes; rows are never rewritten, and superseded values go into its change log. Findings can add risks (R12 came from the review defects of 21 and 22 Nov). At `m2-baseline`: R1 to R12, R10 closed, R2, R3 and R6 materialised. At M3 Tughral Hussain leads the final register, which judges each mitigation against evidence and records every residual exposure. <!-- TODO(M3 final): final register summary by status -->
+`qa/risk-register.md` gives each risk probability, consequence, exposure E = P x C, priority, mitigation, owner, status and residual exposure. It is re-scored each milestone and when a risk materialises or closes; rows are never rewritten, and superseded values go into its change log. Findings can add risks (R12 came from the review defects of 21 and 22 Nov). At `m2-baseline`: R1 to R12, R10 closed, R2, R3 and R6 materialised. At M3 Tughral Hussain leads the final register, which judges each mitigation against evidence and records every residual exposure. At M3 (freeze values of 6 Dec): R10 and R11 closed; R7 mitigated; R3 materialised (20); R2, R6 and R9 materialised in part, all for `products` and `reporting`; R1, R4, R5, R8, R12 and R13 open. Critical: R3 and R8. The highest residual exposure is R3 (20, the inspection that was never held), then R1 and R8 (10 each).
 
 | Risk to SQA named at M1 (section 6.5) | Register | Outcome |
 |---|---|---|
@@ -292,7 +292,7 @@ The repository `github.com/MicroLend-SE423/microlend` is the single store. Any r
 
 | Review | Closest IEEE 1028 type | When | Record | Status |
 |---|---|---|---|---|
-| Pull-request review by a non-author | Technical review, one reviewer | Every PR into `develop` or `main` | PR page; findings as DEF rows (DEF-009 to DEF-016, PR #8; DEF-024 to DEF-028, PRs #11 and #12) | 6 of 6 conforming at M2 <!-- TODO(M3 final): M3 PRs --> |
+| Pull-request review by a non-author | Technical review, one reviewer | Every PR into `develop` or `main` | PR page; findings as DEF rows (DEF-009 to DEF-016, PR #8; DEF-024 to DEF-028, PRs #11 and #12) | 6 of 6 conforming at M2; at M3 every merged PR (#16 to #41) had a non-author approval (4.1) |
 | Independent code review | Technical review | Once at M2; again before M3 (`qa/vv-plan.md` section 4) | DEF-018 to DEF-023 | Held at M2 <!-- TODO(M3 final): second review held or not --> |
 | Fagan inspection | Inspection | When an external inspector is assigned | `qa/inspections/` | Not held (8.2) |
 | Static-analysis triage | Analysis feeding reviews | Each milestone | `qa/static-analysis-report.md` | 122 findings triaged at M2 |
@@ -304,7 +304,7 @@ The repository `github.com/MicroLend-SE423/microlend` is the single store. Any r
 - **Process.** Six stages (planning, overview, preparation, meeting, rework, follow-up) with entry and exit criteria and fixed rates: 100 to 125 LOC per hour for preparation; at most 150 LOC per hour, 2 hours and about 250 non-comment lines per meeting (`qa/inspections/README.md`). These replace the 100 to 200 LOC per hour of the M1 note.
 - **Work product.** The repayment and ledger money path, which R1 names. Meeting A: `RepaymentAllocator`, `InstalmentDue`, `Allocation`, `LoanAccount` (about 228 NCLOC). Meeting B: `LedgerEntry`, `CompensatingEntryService`, `SqliteLedgerRepository`, `SchemaMigrator`, `CoreRepaymentPoster` (about 555 NCLOC, to be split). A 39-item checklist, including QR-05 and C-02 items.
 - **Roles.** Author Tughral Hussain; moderator and recorder Muhammad Ibrahim; reader Hassan Khalid; external inspector named after the instructor's pairing.
-- **Status.** Not held as of 3 Dec 2026: no inspector from another team has been assigned (R3); the package is complete. The defect log therefore counts no inspection defects, review defects are never presented as inspection results, QR-05 and FR-17 still owe their checklist item, and the `DelinquencyClassifier` inspection was not scheduled. If INS-01 is held, its defects enter the log with source "Inspection INS-01". <!-- TODO(M3 final): INS-01 status at submission -->
+- **Status.** Not held as of 3 Dec 2026: no inspector from another team has been assigned (R3); the package is complete. The defect log therefore counts no inspection defects, review defects are never presented as inspection results, QR-05 and FR-17 still owe their checklist item, and the `DelinquencyClassifier` inspection was not scheduled. If INS-01 is held, its defects enter the log with source "Inspection INS-01". At submission INS-01 has not been held (R3, materialised, final).
 
 ### 8.3 Static-analysis triage
 
@@ -415,7 +415,7 @@ The M1 predictions, checked: (1) *appraisal dominates*: untestable without hours
 | Rate 100 to 200 LOC per hour (3.1 note) | 100 to 125 preparation, at most 150 per meeting hour | Process defined in full at M2 | `qa/inspections/README.md` |
 | 60% coverage gate (5.1.3) | Not in CI before M3, and never executed | Deferred as an M3 requirement, then found inert | DEF-008, DEF-031 |
 | QR-04 metric report in CI | Measured on demand; PMD not in CI at M3 as CAPA-002 planned | PMD kept report-only | CAPA-002 |
-| QR-06 repeated 50 times by a scheduled CI job; QR-01 timings at each milestone | Neither built at M2 <!-- TODO(M3 final): built at M3 or not --> | Moved to M3 in `docs/planning/m2-handoff-ibrahim.md` (I-07, I-11), but not listed in `docs/planning/m3-plan.md` | RTM QR-01, QR-06 |
+| QR-06 repeated 50 times by a scheduled CI job; QR-01 timings at each milestone | Neither built at M2. Built at M3: the `qr-evidence` CI job runs QR-06 50 times and `EndOfDayPerformanceTest` on every push to `develop` (PR #23) | Moved to M3 in `docs/planning/m2-handoff-ibrahim.md` (I-07, I-11), but not listed in `docs/planning/m3-plan.md` | RTM QR-01, QR-06 |
 | 30 golden schedules before coding (R1) | 3 at M2, written with the code | `products` started late (R2, R9) | RTM QR-02 |
 | "Zero open critical defects" (5.1.3) | "No open Major defect with money impact" | V&V plan and defect log used different scales | 6.7 |
 | Rotating SE431 leads (4.1) | M2 led by one member; two M2 slots never filled | No M2 lead by 16 Nov (D-05) | 4.1 |
