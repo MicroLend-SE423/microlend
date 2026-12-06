@@ -171,12 +171,12 @@ Complexity still does not predict defects: the root package has a maximum of 8, 
 1.79, maximum 12). With 1 to 9 defects per module, a single defect moves a small module's density
 by several points, so the ranking is indicative only.
 
-**How quickly they close.** 33 defects were fixed with a cited commit, median 0 days, because
+**How quickly they close.** 36 defects were fixed with a cited commit, median 0 days, because
 review findings are fixed on the branch before the merge. The slow ones are M2 review findings
 fixed in M3, 12 or 13 days after they were found (DEF-011, DEF-013, DEF-014, DEF-016, DEF-017,
-DEF-022, DEF-023), and DEF-008 (19 days). 17 defects are unresolved at the freeze (7 open,
+DEF-022, DEF-023, and DEF-024 to DEF-027 through PR #41), and DEF-008 (19 days). 18 defects are unresolved at the freeze (8 open,
 7 deferred, 3 fixed in part), median age 3 days; the oldest is DEF-007 (22 days, PR #6). Among
-them are two open Majors, DEF-053 on `develop` and DEF-052 on unmerged PR #36, and two deferred
+them are three open Majors, DEF-053 and DEF-028 on `develop` (DEF-028's fix is only on unmerged PR #36) and DEF-052 on PR #36, and two deferred
 Majors on `develop`, DEF-048 and DEF-049. All 21 Majors have a CAPA. No CAPA is marked closed in
 the log: 4 have a verified corrective action, 2 are recorded as effective and 7 are open. The final
 audit closes or retains each (`qa/final-audit.md` section 4).
@@ -206,7 +206,7 @@ ruleset allows and README rule 2 does not. PR #31 was approved at 08:09 PKT on 6
 12:00 merge deadline, but merged at 16:15 PKT, after it.
 
 **TDD.** At the final build all 62 green commits follow a red one and no red is left without its
-green; one red was closed by a `fix:` commit (`6d30af9`). M3 added 25 red, 25 green and 6
+green; one red was closed by a `fix:` commit (`6d30af9`). M3 added 25 red, 25 green and 4
 `refactor:` commits, and no M3 green changes `src/test`, with CAPA-008's CI check in place from
 PR #21. The five greens that change `src/test` are the M2 ones: DEF-015 (`34a7bb7`), `b6a0c4f`
 (6 Nov, the in-memory test double) and three in PR #11 on 22 Nov (`b923906`, `37eb555`,

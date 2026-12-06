@@ -64,10 +64,11 @@ refused with `SQLITE_BUSY` at 10,000 loans. It was fixed with write-ahead loggin
 `qr-evidence` CI job then found DEF-051 (QR-01 over its limit on `develop`), fixed by a ledger
 index (PR #39). The mutation run (PIT; 92% killed, test strength 95% at `4f8c364`) is the first
 direct measure of test effectiveness; on the final build, 797 of 868 mutants are detected (92%),
-test strength 95%. On the final build all 609 JUnit tests pass, and 227 of the 228 automated
-designed cases ran and passed. One did not run: basis path BP-7 of `EndOfDayEngine.collect` (and
-TC-DEL-05.3) names `EndOfDayEngineTest#writeOffDueIsReported`, which PR #31's red commit `bcb4159`
-removed. The design still names it, and no defect is logged for it yet.
+test strength 95%. On the final build all 609 JUnit tests pass, and of the 230 automated designed cases (175 black-box,
+50 basis paths, 5 QR checks) 229 passed. The one failure is QR-01 in a local run on the busy
+demonstration laptop; QR-01 passes in CI (run 47642799919) and is judged there (`qa/rtm.md`). Two
+design references that PR #31's red commit `bcb4159` made stale (BP-7 of `EndOfDayEngine.collect`
+and TC-DEL-05.3 named `EndOfDayEngineTest#writeOffDueIsReported`) were corrected on 6 Dec (`2597cb7`).
 
 ### 3.4 SCM audit
 

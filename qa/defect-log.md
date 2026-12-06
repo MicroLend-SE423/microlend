@@ -144,4 +144,5 @@ Sources of the M3 defects:
 - code review of PRs #27, #28 and #29: 5 (DEF-034 to DEF-038);
 - review of the M3 work: 10 (DEF-040 to DEF-049);
 - code review of PR #35: 1 (DEF-050);
-- code review of PR #36: 3 (DEF-052 to DEF-054).
+- code review of PR #36: 3 (DEF-052 to DEF-054);
+- document review of PR #43: 1 (DEF-055).
