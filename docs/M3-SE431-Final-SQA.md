@@ -1,7 +1,7 @@
 # Milestone 3 - SE431 Software Quality Assurance
 
 **Companion document:** `docs/M3-SE423-Final-System.md` (construction report for the same build).
-**Build verified:** <!-- TODO(M3 final): `main` at the `m3-baseline` commit, date, and the CI run on it -->
+**Build verified:** `develop` at `30dadcd` (6 Dec 2026, the merge of PR #31), CI run 47642799919, both jobs passed; merged into `main` and tagged `m3-baseline` <!-- TODO(M3 final): m3-baseline commit and the CI run on main -->
 **Leads (rotation fixed in the M1 SE423 document, section 2):** Tughral Hussain, final SQAP and risk register; Muhammad Ibrahim, test execution report and RTM, and document lead (D-06); Hassan Khalid, GQM programme and final audit with CAPA closure.
 **Repository:** github.com/MicroLend-SE423/microlend. Every artifact below is a file in `qa/`, and `docs/build-pdf.mjs` builds this PDF from those files, so the submitted text and the repository cannot drift apart.
 
@@ -38,15 +38,15 @@ programme for that build:
 
 | Measure | Value | Section |
 |---|---|---|
-| Automated tests | <!-- TODO(M3 final) --> | 3 |
-| Line / branch / method coverage | <!-- TODO(M3 final) --> (60% branch gate enforced in CI since PR #21; it never ran before, DEF-031) | 3 |
-| Mutation testing (PIT) | At `c366a67`: 803 mutants, 740 killed (92%), 26 with no coverage, test strength 95% (M2 baseline `4f8c364`: 701 mutants, 92%) <!-- TODO(M3 final): PIT on the frozen build --> | 3, 4 |
+| Automated tests | 609 in `./gradlew build`, 0 failures (`develop` at `30dadcd`; CI run 47642799919); the QR-01 test and the 50 QR-06 runs in the separate `qr-evidence` job | 3 |
+| Line / branch / method coverage | 95.7% / 87.5% / 98.2% (JaCoCo at `30dadcd`; 60% branch gate enforced in CI since PR #21; it never ran before, DEF-031) | 3 |
+| Mutation testing (PIT) | At `30dadcd`: 868 mutants, 797 killed (792, and 5 timed out; 92%), 39 survived, 32 with no coverage, test strength 95% (at `c366a67`: 803 mutants, 92%; M2 baseline `4f8c364`: 701 mutants, 92%) | 3, 4 |
 | Designed test cases executed | <!-- TODO(M3 final): black-box, basis paths, QR checks --> | 3 |
-| QR-01, end of day over 10,000 loans | Not met in CI on `develop` since PR #23 merged: three of four runs fail, with medians 22.2 s, 21.2 s and 21.0 s and the slowest over 25 s (runs 47279251899, 47340531617, 47344890783; DEF-051); the fourth passed at median 17.2 s, slowest 24.3 s (run 47279270206), with the same rise from one pass to the next. Passes on open PR #39 (index on `ledger_entry.loan_id`): median 12.4 s, slowest 13.2 s (run 47344882036) <!-- TODO(M3 final): PR #39 merged or not; qr-evidence run on the frozen develop commit --> | 3 |
-| QR-06, concurrent teller and end of day | 50 of 50 runs with no lost posting and no double accrual in the `qr-evidence` CI job on `develop` (run 47344890783) and on PR #39 (run 47344882036) <!-- TODO(M3 final): qr-evidence run on the frozen develop commit --> | 3 |
-| Defects / CAPA | <!-- TODO(M3 final): totals, closed, retained --> | 6, 7 |
+| QR-01, end of day over 10,000 loans | **Met.** Final `develop` run 47642799919 (`30dadcd`): median 11.1 s, slowest 11.4 s, no failed task (limits 20 s and 25 s). It failed in four `develop` runs before PR #39 indexed `ledger_entry` by loan (DEF-051): at `90d9a6a`, twice at `c366a67`, and at `c300447` (median 28.9 s, run 47531821467). The six runs since PR #39 all passed, with medians from 5.2 s to 11.1 s on the shared runner | 3 |
+| QR-06, concurrent teller and end of day | **Met.** 50 of 50 runs with no lost posting, no double accrual and a balanced ledger, in the `qr-evidence` job of all 11 `develop` runs since PR #23 merged (47279251899 to 47642799919) | 3 |
+| Defects / CAPA | 55 defects (21 Major, 34 Minor): 37 fixed or verified (23 verified), 3 fixed in part, 7 deferred with a reason, 8 open (DEF-028's fix is only on unmerged PR #36). 25 of the 55 were found at M3. 13 CAPAs: 6 verified or effective, 7 open | 6, 7 |
 | Risks | 13 risks re-scored with effectiveness verdicts; R3 (inspection) materialised; new R13 (quality gates that did not run) | 5 |
-| Requirements verified | 24 of 38 verified (22 of 32 FR; QR-01 and QR-06), 10 partial, 0 not met; FR-29, FR-30 and FR-32 not built on `develop` (PR #36); 34 of 38 with passing CI tests; C-03 and C-04 verified (`develop` at `21b7901`, run 47544296420) <!-- TODO(M3 final): recount after #31 and on the final develop commit --> | 8 |
+| Requirements verified | 24 of 38 verified (22 of 32 FR; QR-01 and QR-06), 10 partial, 0 not met; FR-29, FR-30 and FR-32 not built on `develop` (PR #36 not merged); 34 of 38 with passing CI tests; C-03 and C-04 verified (`develop` at `30dadcd`, run 47642799919). PR #31 merged the write-off, but FR-25 stays partial for DEF-053 | 8 |
 | Fagan inspection INS-01 | Not held at M2 or M3: no inspector from another team was assigned (AUD-01) | 6 |
 
 ### 1.4 How to reproduce
