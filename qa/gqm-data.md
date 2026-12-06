@@ -3,27 +3,27 @@
      python qa/tools/gqm_metrics.py -->
 # MicroLend - GQM data (generated)
 
-Collected 2026-12-03 04:46 +0500 at `e8a80c2` (`HEAD`; working tree clean). `m1-baseline` = `10688c2`, `m2-baseline` = `e8a80c2`. Milestone windows end at the tag's commit time; later data falls in the next milestone. Definitions and interpretation: [`gqm.md`](gqm.md).
+Collected 2026-12-06 16:40 +0500 at `2597cb7` (`HEAD`; working tree has uncommitted changes). `m1-baseline` = `10688c2`, `m2-baseline` = `e8a80c2`. Milestone windows end at the tag's commit time; later data falls in the next milestone. Definitions and interpretation: [`gqm.md`](gqm.md).
 
 ## Per-module data, current build (M1, M3, M4, M7, M8)
 
 | Module | Code lines | Test methods | Line cov. | Branch cov. | Mutation score | Test strength | Methods | Mean CC | Max CC | Defects (Major) | Defects/KLOC |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `(root)` | 217 | 26 | 75.0% | 58.3% | not available | not available | 22 | 1.27 | 3 | 3 (1) | 13.82 |
-| `common` | 155 | 19 | 97.1% | 92.3% | not available | not available | 26 | 1.50 | 4 | 0 (0) | 0.00 |
-| `delinquency` | 314 | 30 | 97.4% | 96.3% | not available | not available | 30 | 1.90 | 7 | 1 (1) | 3.18 |
-| `ledger` | 1003 | 106 | 97.6% | 87.1% | not available | not available | 110 | 1.81 | 10 | 7 (4) | 6.98 |
-| `ledger.importing` | 244 | 18 | 97.1% | 93.8% | not available | not available | 18 | 1.89 | 4 | 2 (0) | 8.20 |
-| `origination` | 353 | 58 | 100.0% | 93.3% | not available | not available | 44 | 2.02 | 12 | 0 (0) | 0.00 |
-| `persistence` | 768 | 61 | 91.1% | 84.8% | not available | not available | 45 | 2.02 | 7 | 5 (1) | 6.51 |
-| `products` | 523 | 61 | 95.5% | 81.8% | not available | not available | 62 | 1.89 | 9 | 4 (2) | 7.65 |
-| `reporting` | 136 | 12 | 100.0% | 100.0% | not available | not available | 16 | 1.50 | 7 | 1 (1) | 7.35 |
-| `web` | 240 | 12 | 97.7% | 84.4% | not available | not available | 21 | 1.76 | 6 | 2 (1) | 8.33 |
-| **Total** | 3953 | 403 | 95.4% | 87.7% | not available | not available | 394 | 1.81 | 12 | 25 (11) | 6.32 |
-| `process / docs` |  |  |  |  |  |  |  |  |  | 5 (1) |  |
+| `(root)` | 357 | 47 | 83.0% | 82.0% | 79.6% | 100.0% | 35 | 1.71 | 8 | 5 (2) | 14.01 |
+| `common` | 164 | 22 | 97.3% | 93.3% | 88.9% | 93.0% | 26 | 1.58 | 5 | 1 (0) | 6.10 |
+| `delinquency` | 329 | 31 | 97.5% | 98.2% | 96.7% | 100.0% | 32 | 1.88 | 7 | 2 (2) | 6.08 |
+| `ledger` | 1065 | 115 | 97.3% | 87.2% | 88.0% | 92.5% | 121 | 1.74 | 10 | 9 (4) | 8.45 |
+| `ledger.importing` | 288 | 18 | 97.4% | 92.1% | 100.0% | 100.0% | 23 | 1.83 | 4 | 3 (1) | 10.42 |
+| `origination` | 531 | 73 | 97.9% | 82.9% | 100.0% | 100.0% | 61 | 2.20 | 12 | 3 (2) | 5.65 |
+| `persistence` | 1118 | 85 | 92.9% | 88.4% | 88.6% | 91.9% | 69 | 1.81 | 7 | 7 (3) | 6.26 |
+| `products` | 545 | 64 | 96.1% | 82.7% | 97.0% | 97.8% | 64 | 1.86 | 9 | 4 (2) | 7.34 |
+| `reporting` | 136 | 12 | 100.0% | 100.0% | 100.0% | 100.0% | 16 | 1.50 | 7 | 2 (2) | 14.71 |
+| `web` | 504 | 33 | 99.2% | 93.8% | 88.9% | 91.1% | 50 | 1.48 | 5 | 5 (2) | 9.92 |
+| **Total** | 5037 | 500 | 95.7% | 87.5% | 91.8% | 95.3% | 497 | 1.79 | 12 | 41 (20) | 8.14 |
+| `process / docs` |  |  |  |  |  |  |  |  |  | 14 (1) |  |
 
-- JaCoCo `build/reports/jacoco/test/jacocoTestReport.xml`: read. PIT `build/reports/pitest/mutations.xml`: not available.
-- JUnit results: 492 tests executed, 0 failures, 0 errors, 0 skipped.
+- JaCoCo `build/reports/jacoco/test/jacocoTestReport.xml`: read. PIT `build/reports/pitest/mutations.xml`: read.
+- JUnit results: 609 tests executed, 0 failures, 0 errors, 0 skipped.
 - Code lines: non-blank, non-comment lines of `src/main/java` at `HEAD`. Test methods: `@Test`, `@ParameterizedTest` and `@RepeatedTest` annotations in `src/test/java` (a parameterised method counts once).
 - Defects: current `qa/defect-log.md`, each counted once, under the module of the first production class its Artifact cell names; rows naming no class are `process / docs`. Mean/Max CC: JaCoCo cyclomatic complexity per method (lambdas and constructors included).
 
@@ -40,7 +40,7 @@ Collected 2026-12-03 04:46 +0500 at `e8a80c2` (`HEAD`; working tree clean). `m1-
 |---|---|---|---|
 | `m1-baseline` | 118 | 11 | 93.2 |
 | `m2-baseline` | 3953 | 403 | 101.9 |
-| `HEAD` | 3953 | 403 | 101.9 |
+| `HEAD` | 5037 | 500 | 99.3 |
 
 ## M5 Defects by detection activity
 
@@ -49,44 +49,46 @@ Source: `qa/defect-log.md` at the tag and in the working tree; activity from the
 | Activity | Defects (Major), `m2-baseline` | Defects (Major), working tree | Share of Majors, working tree |
 |---|---|---|---|
 | Static analysis | 8 (0) | 8 (0) | 0.0% |
-| PR review | 13 (9) | 13 (9) | 75.0% |
-| Independent code review | 6 (2) | 6 (2) | 16.7% |
-| SCM / CI review | 3 (1) | 3 (1) | 8.3% |
+| PR review | 13 (9) | 23 (12) | 57.1% |
+| Milestone work review | 0 (0) | 10 (4) | 19.0% |
+| Independent code review | 6 (2) | 6 (2) | 9.5% |
+| SCM / CI review | 3 (1) | 4 (1) | 4.8% |
 | Fagan inspection | 0 (0) | 0 (0) | 0.0% |
-| Test | 0 (0) | 0 (0) | 0.0% |
+| Metrics analysis | 0 (0) | 1 (0) | 0.0% |
+| Test | 0 (0) | 3 (2) | 9.5% |
 | CI | 0 (0) | 0 (0) | 0.0% |
-| **Total** | 30 (12) | 30 (12) |  |
+| **Total** | 30 (12) | 55 (21) |  |
 
 ## M6 Defect status by severity
 
-| Log | Severity | Open | Fixed | Verified | Deferred | Rejected |
-|---|---|---|---|---|---|---|
-| `m2-baseline` | Major | 7 | 5 | 0 | 0 | 0 |
-| `m2-baseline` | Minor | 5 | 4 | 2 | 7 | 0 |
-| working tree | Major | 7 | 5 | 0 | 0 | 0 |
-| working tree | Minor | 5 | 4 | 2 | 7 | 0 |
+| Log | Severity | Open | Fixed in part | Fixed | Verified | Deferred | Rejected |
+|---|---|---|---|---|---|---|---|
+| `m2-baseline` | Major | 7 | 0 | 5 | 0 | 0 | 0 |
+| `m2-baseline` | Minor | 5 | 0 | 4 | 2 | 7 | 0 |
+| working tree | Major | 3 | 0 | 5 | 11 | 2 | 0 |
+| working tree | Minor | 5 | 3 | 9 | 12 | 5 | 0 |
 
 ## M9 Days to fix, and age of unresolved defects
 
-Fixed or Verified: author date of the fix commit cited in the Status cell (the hash labelled fix or green, else the first not labelled red) minus Date found. Open or Deferred: days from Date found to the log's date (`m2-baseline` commit date for the tag; the collection date for the working tree).
+Fixed or Verified: author date of the fix commit cited in the Status cell (the hash labelled fix or green, else the first not labelled red) minus Date found. Open, Deferred or Fixed in part: days from Date found to the log's date (`m2-baseline` commit date for the tag; the collection date for the working tree).
 
-| Log | Fixed with a cited commit | Median days to fix | Max days to fix | Fixed, no commit cited | Open or deferred | Median age (days) | Max age (days) |
+| Log | Fixed with a cited commit | Median days to fix | Max days to fix | Fixed, no commit cited | Unresolved | Median age (days) | Max age (days) |
 |---|---|---|---|---|---|---|---|
 | `m2-baseline` | 10 | 0.0 | 0 | DEF-006 | 19 | 1 | 8 |
-| working tree | 10 | 0.0 | 0 | DEF-006 | 19 | 12 | 19 |
+| working tree | 36 | 0.0 | 19 | DEF-006 | 18 | 3.0 | 22 |
 
-Fix commits (working tree): DEF-001 `e3f585d` (0 d), DEF-002 `701c161` (0 d), DEF-003 `9db0657` (0 d), DEF-009 `3b167bf` (0 d), DEF-010 `70428a8` (0 d), DEF-012 `8401031` (0 d), DEF-018 `6d30af9` (0 d), DEF-019 `6d30af9` (0 d), DEF-020 `6d30af9` (0 d), DEF-021 `6d30af9` (0 d).
+Fix commits (working tree): DEF-001 `e3f585d` (0 d), DEF-002 `701c161` (0 d), DEF-003 `9db0657` (0 d), DEF-008 `543de02` (19 d), DEF-009 `3b167bf` (0 d), DEF-010 `70428a8` (0 d), DEF-011 `c1b472b` (12 d), DEF-012 `8401031` (0 d), DEF-013 `c7640e5` (12 d), DEF-014 `c366a67` (13 d), DEF-016 `b1da6a7` (12 d), DEF-017 `716f0c8` (12 d), DEF-018 `6d30af9` (0 d), DEF-019 `6d30af9` (0 d), DEF-020 `6d30af9` (0 d), DEF-021 `6d30af9` (0 d), DEF-022 `c1b472b` (12 d), DEF-023 `d2323e9` (12 d), DEF-024 `389410f` (12 d), DEF-025 `b81d3c0` (12 d), DEF-026 `6148331` (12 d), DEF-027 `b27ad55` (12 d), DEF-031 `543de02` (0 d), DEF-033 `cddd42f` (0 d), DEF-034 `c366a67` (1 d), DEF-035 `c366a67` (1 d), DEF-036 `5dc28ab` (0 d), DEF-037 `7b7e04f` (0 d), DEF-040 `8ba1a07` (0 d), DEF-041 `3140b1c` (0 d), DEF-042 `198be81` (0 d), DEF-043 `198be81` (0 d), DEF-044 `edda0f7` (0 d), DEF-045 `61e1726` (0 d), DEF-046 `30819e7` (0 d), DEF-051 `8e9a6ee` (0 d).
 
 ## M10 CAPA coverage and closure
 
 | Log | Major defects with a CAPA (target 100%) | CAPAs | Status: Closed | Status: Corrective action verified | Status: Open | Status: other |
 |---|---|---|---|---|---|---|
 | `m2-baseline` | 12 of 12 (100.0%) | 11 | 1 | 2 | 8 | 0 |
-| working tree | 12 of 12 (100.0%) | 11 | 1 | 2 | 8 | 0 |
+| working tree | 21 of 21 (100.0%) | 13 | 0 | 4 | 7 | 2 |
 
 Record checks on the working-tree log (defect to CAPA cross-references):
 
-- DEF-029 cites CAPA-002, but CAPA-002's Defect(s) cell does not list it (CAPA status: Closed: verified by PMD re-run and CI ru)
+- none
 
 ## M11 Review before merge
 
@@ -94,9 +96,10 @@ Record checks on the working-tree log (defect to CAPA cross-references):
 |---|---|---|---|---|
 | M1 | 5 | 0 | 0.0% | #1, #2, #3, #4, #5 |
 | M2 | 9 | 8 | 88.9% | #7 |
-| **All** | 14 | 8 | 57.1% |  |
+| M3 | 21 | 21 | 100.0% | - |
+| **All** | 35 | 29 | 82.9% |  |
 
-Open PRs at collection: #6, #16, #19, #20, #21, #22.
+Open PRs at collection: #6, #36, #42, #43.
 
 ## M12 TDD trail
 
@@ -106,8 +109,8 @@ A `test(red)` commit is closed by the next `(green)` commit (or `fix:`) on its l
 |---|---|---|---|---|---|---|---|---|
 | `m1-baseline` | 1 | 1 | 1 (100.0%) | - | 0: - | 0 | 0: - | 0 |
 | `m2-baseline` | 38 | 37 | 37 (100.0%) | - | 0: - | 1 | 5: `b6a0c4f`, `34a7bb7`, `b923906`, `37eb555`, `816f0ec` | 3 |
-| `HEAD` | 38 | 37 | 37 (100.0%) | - | 0: - | 1 | 5: `b6a0c4f`, `34a7bb7`, `b923906`, `37eb555`, `816f0ec` | 3 |
-| pushed, not in `HEAD` | 4 | 5 | 4 (80.0%) | `db4353a` | 0: - | 0 | 1: `db4353a` | 0 |
+| `HEAD` | 63 | 62 | 62 (100.0%) | - | 0: - | 1 | 5: `b6a0c4f`, `34a7bb7`, `b923906`, `37eb555`, `816f0ec` | 3 |
+| pushed, not in `HEAD` | 4 | 4 | 3 (75.0%) | `db4353a` | 1: `d8c767e` | 0 | 1: `db4353a` | 0 |
 
 ## M13 CI pass rate
 
@@ -115,27 +118,45 @@ A `test(red)` commit is closed by the next `(green)` commit (or `fix:`) on its l
 |---|---|---|---|---|---|---|
 | M1 | 26 | 24 | 2 | 0 | 0 | 92.3% |
 | M2 | 74 | 73 | 1 | 0 | 0 | 98.6% |
-| M3 | 12 | 12 | 0 | 0 | 0 | 100.0% |
-| **All** | 112 | 109 | 3 | 0 | 0 | 97.3% |
+| M3 | 136 | 129 | 7 | 0 | 0 | 94.9% |
+| **All** | 236 | 226 | 10 | 0 | 0 | 95.8% |
 
 | Branch | Runs | Success | Failure | Other | Running | Pass rate (success / finished) |
 |---|---|---|---|---|---|---|
+| `develop` | 50 | 44 | 6 | 0 | 0 | 88.0% |
 | `feature/ledger-entry` | 46 | 46 | 0 | 0 | 0 | 100.0% |
-| `develop` | 28 | 26 | 2 | 0 | 0 | 92.9% |
+| `feature/ledger-posting-transaction` | 9 | 9 | 0 | 0 | 0 | 100.0% |
+| `feature/origination-new-loan-page` | 7 | 6 | 1 | 0 | 0 | 85.7% |
+| `feature/web-input-limits` | 7 | 7 | 0 | 0 | 0 | 100.0% |
+| `feature/delinquency-qr-evidence` | 7 | 7 | 0 | 0 | 0 | 100.0% |
+| `feature/origination-review-fixes` | 6 | 6 | 0 | 0 | 0 | 100.0% |
+| `feature/products-reporting-m3-hassan` | 6 | 4 | 2 | 0 | 0 | 66.7% |
+| `feature/build-coverage-gate-pit` | 6 | 6 | 0 | 0 | 0 | 100.0% |
+| `feature/persistence-ledger-index` | 5 | 5 | 0 | 0 | 0 | 100.0% |
+| `feature/persistence-transaction-template` | 5 | 5 | 0 | 0 | 0 | 100.0% |
+| `feature/persistence-def023` | 5 | 5 | 0 | 0 | 0 | 100.0% |
+| `feature/ledger-rebate-line` | 5 | 5 | 0 | 0 | 0 | 100.0% |
+| `docs/m3-plan` | 5 | 5 | 0 | 0 | 0 | 100.0% |
 | `docs/m1-review-fixes` | 5 | 5 | 0 | 0 | 0 | 100.0% |
+| `feature/delinquency-write-off` | 4 | 4 | 0 | 0 | 0 | 100.0% |
+| `feature/products-m3-fixes` | 4 | 4 | 0 | 0 | 0 | 100.0% |
+| `feature/products-rate-aware-schedule` | 4 | 4 | 0 | 0 | 0 | 100.0% |
+| `feature/web-handler-split` | 4 | 4 | 0 | 0 | 0 | 100.0% |
+| `feature/ledger-guard-refactor` | 4 | 4 | 0 | 0 | 0 | 100.0% |
+| `feature/importing-audit-line` | 4 | 4 | 0 | 0 | 0 | 100.0% |
+| `feature/origination-loan-creation` | 4 | 4 | 0 | 0 | 0 | 100.0% |
 | `feature/reporting-statement` | 4 | 4 | 0 | 0 | 0 | 100.0% |
 | `feature/products-m2` | 4 | 4 | 0 | 0 | 0 | 100.0% |
 | `main` | 3 | 3 | 0 | 0 | 0 | 100.0% |
+| `docs/javadoc-after-merges` | 2 | 2 | 0 | 0 | 0 | 100.0% |
+| `feature/origination-mutation-tests` | 2 | 2 | 0 | 0 | 0 | 100.0% |
+| `feature/composition-javadoc` | 2 | 2 | 0 | 0 | 0 | 100.0% |
+| `feature/ledger-write-off` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `feature/importing-refactor-sa16` | 2 | 2 | 0 | 0 | 0 | 100.0% |
-| `feature/build-coverage-gate-pit` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `feature/delinquency-fault-injection` | 2 | 2 | 0 | 0 | 0 | 100.0% |
-| `feature/origination-loan-creation` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `docs/hassan-m2-records` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `docs/m2-final` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `feature/delinquency-origination-import` | 2 | 2 | 0 | 0 | 0 | 100.0% |
-| `feature/persistence-transaction-template` | 1 | 1 | 0 | 0 | 0 | 100.0% |
-| `feature/persistence-def023` | 1 | 1 | 0 | 0 | 0 | 100.0% |
-| `docs/m3-plan` | 1 | 1 | 0 | 0 | 0 | 100.0% |
 | `docs/m2-integration` | 1 | 1 | 0 | 0 | 0 | 100.0% |
 | `docs/claude-handoff` | 1 | 1 | 0 | 0 | 0 | 100.0% |
 | `feat/hassan-product-schedule-tests` | 1 | 0 | 1 | 0 | 0 | 0.0% |
@@ -148,13 +169,13 @@ Non-merge commits by git author name as recorded (names mapped to members: mIBRA
 
 | Member | Commits, `m1-baseline` | Commits, `m2-baseline` | Commits, `HEAD` | Commits, pushed, not in `HEAD` |
 |---|---|---|---|---|
-| Hassan Khalid | 0 | 20 | 20 | 1 |
-| Muhammad Ibrahim | 12 | 56 | 56 | 15 |
-| Tughral Hussain | 17 | 69 | 69 | 0 |
+| Hassan Khalid | 0 | 20 | 28 | 6 |
+| Muhammad Ibrahim | 12 | 56 | 138 | 4 |
+| Tughral Hussain | 17 | 69 | 103 | 1 |
 
 | Member | PRs merged, M1 | PRs merged, M2 | PRs merged, M3 | PRs reviewed, M1 | PRs reviewed, M2 | PRs reviewed, M3 |
 |---|---|---|---|---|---|---|
-| Hassan Khalid | 0 | 3 | 0 | 0 | 2 | 0 |
-| Muhammad Ibrahim | 5 | 4 | 0 | 0 | 5 | 0 |
-| Tughral Hussain | 0 | 2 | 0 | 0 | 4 | 0 |
+| Hassan Khalid | 0 | 3 | 0 | 0 | 2 | 2 |
+| Muhammad Ibrahim | 5 | 4 | 15 | 0 | 5 | 8 |
+| Tughral Hussain | 0 | 2 | 6 | 0 | 4 | 16 |
 
