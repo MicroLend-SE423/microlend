@@ -3,10 +3,10 @@ package pk.edu.giki.microlend.persistence;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.function.Supplier;
 import pk.edu.giki.microlend.ledger.EntryType;
 import pk.edu.giki.microlend.ledger.LedgerEntry;
 import pk.edu.giki.microlend.origination.Borrower;
@@ -21,6 +21,10 @@ import pk.edu.giki.microlend.origination.OpenedLoan;
  * balanced disbursement pair, debit {@code PRINCIPAL_DISBURSEMENT} and credit
  * {@code DISBURSEMENT_PAYOUT} (BR-23). Any failure rolls all of it back, so a loan never
  * exists without its schedule or its disbursement.</p>
+ *
+ * <p>{@link #atomically} runs an application in one such transaction: the write lock is taken
+ * before the borrower's history is read, so a second application from the customer waits and
+ * then reads the first one's loan (BR-03, DEF-048). The history read and the opening join it.</p>
  */
 public final class SqliteLoanBook implements LoanBook {
 
@@ -48,11 +52,8 @@ public final class SqliteLoanBook implements LoanBook {
     @Override
     public void open(final OpenedLoan loan) {
         Objects.requireNonNull(loan, "loan is required");
-        try (Connection connection = database.connect();
-             Statement transaction = connection.createStatement()) {
-            transaction.execute("BEGIN IMMEDIATE");
-            boolean committed = false;
-            try {
+        try {
+            database.write(connection -> {
                 insertCustomer(connection, loan.borrower());
                 insertLoan(connection, loan);
                 SqliteScheduleRepository.insertAll(connection, loan.id(), loan.schedule());
@@ -61,15 +62,20 @@ public final class SqliteLoanBook implements LoanBook {
                     EntryType.PRINCIPAL_DISBURSEMENT, loan.principal(), postedAt));
                 SqliteLedgerRepository.append(connection, LedgerEntry.credit(loan.id(),
                     EntryType.DISBURSEMENT_PAYOUT, loan.principal(), postedAt));
-                transaction.execute("COMMIT");
-                committed = true;
-            } finally {
-                if (!committed) {
-                    transaction.execute("ROLLBACK");
-                }
-            }
+                return null;
+            });
         } catch (SQLException e) {
             throw new PersistenceException("could not open loan " + loan.id(), e);
+        }
+    }
+
+    @Override
+    public <T> T atomically(final Supplier<T> work) {
+        Objects.requireNonNull(work, "work is required");
+        try {
+            return database.write(connection -> work.get());
+        } catch (SQLException e) {
+            throw new PersistenceException("could not run the application in one transaction", e);
         }
     }
 
