@@ -132,15 +132,24 @@ public final class ScheduleInstalmentsDueSource implements InstalmentsDueSource 
         final List<LedgerEntry> entries = ledger.entriesFor(loanId);
         Money interestPaid = netPaid(entries, EntryType.INTEREST_REPAYMENT);
         Money principalPaid = netPaid(entries, EntryType.PRINCIPAL_REPAYMENT);
+        Money advanceCredit = netPaid(entries, EntryType.ADVANCE_CREDIT);
         final List<InstalmentDue> due = new ArrayList<>();
         for (final Instalment instalment : schedule.instalments()) {
             final Money interestCover = min(interestPaid, instalment.interest());
             interestPaid = interestPaid.minus(interestCover);
-            final Money interestOwed = instalment.interest().minus(interestCover);
+            Money interestOwed = instalment.interest().minus(interestCover);
 
             final Money principalCover = min(principalPaid, instalment.principal());
             principalPaid = principalPaid.minus(principalCover);
-            final Money principalOwed = instalment.principal().minus(principalCover);
+            Money principalOwed = instalment.principal().minus(principalCover);
+
+            final Money advanceInterestCover = min(advanceCredit, interestOwed);
+            advanceCredit = advanceCredit.minus(advanceInterestCover);
+            interestOwed = interestOwed.minus(advanceInterestCover);
+
+            final Money advancePrincipalCover = min(advanceCredit, principalOwed);
+            advanceCredit = advanceCredit.minus(advancePrincipalCover);
+            principalOwed = principalOwed.minus(advancePrincipalCover);
 
             if (!instalment.dueDate().isAfter(businessDate)) {
                 final Money penalty = penalties.penaltyFor(loanId, instalment.sequence(), businessDate);
