@@ -55,6 +55,24 @@ class AgeRuleTest {
         assertTrue(rule.check(application).passed());
     }
 
+    /**
+     * DEF-040. The applicant turns 66 two months after the twelfth due date. Without grace
+     * the loan matures at 65 and passes; three grace months (BR-13) move maturity past the
+     * 66th birthday, so BR-02 rejects it.
+     */
+    @Test
+    @DisplayName("BR-02 with a grace period: three grace months push maturity to age 66, rejected")
+    void gracePeriodCountsTowardsMaturity() {
+        final LocalDate bornOn = MATURITY.minusYears(66).plusMonths(2);
+        assertTrue(rule.check(new ApplicationBuilder().bornOn(bornOn).build()).passed());
+
+        final RuleOutcome outcome =
+            rule.check(new ApplicationBuilder().bornOn(bornOn).grace(3).build());
+
+        assertEquals(RejectionReason.AGE, outcome.reason());
+        assertTrue(outcome.detail().startsWith("BR-02"), outcome.detail());
+    }
+
     @Test
     @DisplayName("TC-ORG-01.7: age 40 at application but 66 at maturity is rejected under BR-02")
     void ageIsTestedAtMaturityNotApplication() {

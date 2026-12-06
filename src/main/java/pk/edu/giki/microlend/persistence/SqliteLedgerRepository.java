@@ -57,8 +57,11 @@ public final class SqliteLedgerRepository implements LedgerWriter, LedgerReader 
     @Override
     public void append(final LedgerEntry entry) {
         Objects.requireNonNull(entry, "entry is required");
-        try (Connection connection = database.connect()) {
-            append(connection, entry);
+        try {
+            database.write(connection -> {
+                append(connection, entry);
+                return null;
+            });
         } catch (SQLException e) {
             throw new PersistenceException("could not append " + entry, e);
         }
@@ -68,17 +71,14 @@ public final class SqliteLedgerRepository implements LedgerWriter, LedgerReader 
     public void appendAll(final List<LedgerEntry> entries) {
         final List<LedgerEntry> lines = List.copyOf(Objects.requireNonNull(entries,
             "entries are required"));
-        try (Connection connection = database.connect()) {
-            connection.setAutoCommit(false);
-            try {
+        try {
+            // One BEGIN IMMEDIATE transaction, or the posting's own if one is open (DEF-011).
+            database.write(connection -> {
                 for (final LedgerEntry line : lines) {
                     append(connection, line);
                 }
-                connection.commit();
-            } catch (SQLException | PersistenceException e) {
-                connection.rollback();
-                throw e;
-            }
+                return null;
+            });
         } catch (SQLException e) {
             throw new PersistenceException("could not append a posting of "
                 + lines.size() + " lines; none was written", e);
@@ -120,8 +120,8 @@ public final class SqliteLedgerRepository implements LedgerWriter, LedgerReader 
     @Override
     public List<LedgerEntry> entriesFor(final LoanId loanId) {
         Objects.requireNonNull(loanId, "loan id is required");
-        try (Connection connection = database.connect()) {
-            return List.copyOf(readAll(connection, loanId).values());
+        try {
+            return database.read(connection -> List.copyOf(readAll(connection, loanId).values()));
         } catch (SQLException e) {
             throw new PersistenceException("could not read the ledger of " + loanId, e);
         }

@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
@@ -47,8 +46,39 @@ public final class SqliteLoanRepository implements LoanRepository {
     @Override
     public Optional<LoanAccount> findById(final LoanId loanId) {
         Objects.requireNonNull(loanId, "loan id is required");
-        try (Connection connection = database.connect();
-             PreparedStatement select = connection.prepareStatement(SELECT)) {
+        try {
+            return database.read(connection -> find(connection, loanId));
+        } catch (SQLException e) {
+            throw new PersistenceException("could not read loan " + loanId, e);
+        }
+    }
+
+    @Override
+    public void save(final LoanAccount account) {
+        Objects.requireNonNull(account, "account is required");
+        try {
+            database.write(connection -> {
+                try (PreparedStatement update = connection.prepareStatement(UPDATE)) {
+                    update.setString(1, account.status().name());
+                    update.setLong(2, Paisa.of(account.outstandingPrincipal()));
+                    update.setString(3,
+                        account.closedOn().map(LocalDate::toString).orElse(null));
+                    update.setString(4, account.id().value());
+                    if (update.executeUpdate() != 1) {
+                        throw new PersistenceException("no loan " + account.id()
+                            + " to save; loans are created by origination");
+                    }
+                }
+                return null;
+            });
+        } catch (SQLException e) {
+            throw new PersistenceException("could not save loan " + account.id(), e);
+        }
+    }
+
+    private static Optional<LoanAccount> find(final Connection connection, final LoanId loanId)
+        throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(SELECT)) {
             select.setString(1, loanId.value());
             try (ResultSet row = select.executeQuery()) {
                 if (!row.next()) {
@@ -60,36 +90,6 @@ public final class SqliteLoanRepository implements LoanRepository {
                     Paisa.toMoney(row.getLong("outstanding")),
                     closedOn == null ? null : LocalDate.parse(closedOn)));
             }
-        } catch (SQLException e) {
-            throw new PersistenceException("could not read loan " + loanId, e);
-        }
-    }
-
-    @Override
-    public void save(final LoanAccount account) {
-        Objects.requireNonNull(account, "account is required");
-        try (Connection connection = database.connect();
-             Statement transaction = connection.createStatement()) {
-            transaction.execute("BEGIN IMMEDIATE");
-            boolean committed = false;
-            try (PreparedStatement update = connection.prepareStatement(UPDATE)) {
-                update.setString(1, account.status().name());
-                update.setLong(2, Paisa.of(account.outstandingPrincipal()));
-                update.setString(3, account.closedOn().map(LocalDate::toString).orElse(null));
-                update.setString(4, account.id().value());
-                if (update.executeUpdate() != 1) {
-                    throw new PersistenceException("no loan " + account.id()
-                        + " to save; loans are created by origination");
-                }
-                transaction.execute("COMMIT");
-                committed = true;
-            } finally {
-                if (!committed) {
-                    transaction.execute("ROLLBACK");
-                }
-            }
-        } catch (SQLException e) {
-            throw new PersistenceException("could not save loan " + account.id(), e);
         }
     }
 }

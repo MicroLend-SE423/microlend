@@ -16,12 +16,17 @@ programme and the final audit. Ibrahim drafts the documents; each lead reviews a
 | Fri 4 Dec, 14:00 | Interface items merged into `develop`: `TellerWebServer` split (Tughral) |
 | Fri 4 Dec, 20:00 | Interface items merged: `LoanAccount.writeOff` (Tughral), rate-aware `generateSchedule` (Hassan), schema v3 and loan creation (Ibrahim) |
 | **Sat 5 Dec, 18:00** | **Code freeze.** Every M3 PR is open against `develop` with green CI |
-| Sat 5 Dec, 23:59 | All M3 PRs reviewed and merged |
+| ~~Sat 5 Dec, 23:59~~ Sun 6 Dec, 12:00 | All M3 PRs reviewed and merged (moved; see the change below) |
 | Sun 6 Dec | Measurements on the merged build, both documents, PDFs, `develop` into `main`, tag `m3-baseline`, submit |
 
 Anything not merged by the freeze is reported in the documents as an open defect with its owner. If an
 interface item is late, the member who needs it adds the smallest version under their own name and
 records that in the PR.
+
+**Change (Sat 5 Dec, 19:30 PKT; decision by Muhammad Ibrahim, team lead).** No PR was reviewed on
+Sat 5 Dec, so the merge deadline moves from Sat 23:59 to Sun 6 Dec 12:00. The code freeze stands: only
+work that was on an open PR by Sat 18:00 may merge. PR #41 reopens to `develop` commits that were on
+PR #36 by then. Anything not merged by Sun 12:00 is reported as an open defect with its owner.
 
 ## Rules for every PR
 

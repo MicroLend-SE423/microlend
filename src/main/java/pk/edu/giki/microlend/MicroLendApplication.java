@@ -9,6 +9,8 @@ import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.persistence.DemoData;
 import pk.edu.giki.microlend.persistence.SqliteDatabase;
 import pk.edu.giki.microlend.web.HttpMethod;
+import pk.edu.giki.microlend.web.NewLoanFormPage;
+import pk.edu.giki.microlend.web.OpenLoanPage;
 import pk.edu.giki.microlend.web.OperatorContext;
 import pk.edu.giki.microlend.web.PortfolioFormPage;
 import pk.edu.giki.microlend.web.PortfolioPage;
@@ -22,7 +24,7 @@ import pk.edu.giki.microlend.web.TellerWebServer;
  * <p>Opens (or creates) the local SQLite file {@code microlend.db} in the
  * working directory and wires the application through {@link CompositionRoot}.
  * With no arguments it serves the teller web interface, including the end-of-day
- * page, on {@code http://127.0.0.1:8080}. With {@code import <HBL|MCB> <file>} it
+ * and new-loan pages, on {@code http://127.0.0.1:8080}. With {@code import <HBL|MCB> <file>} it
  * imports one bank statement and prints what was posted. With {@code seed-demo} it adds
  * one demonstration product of each kind. The server listens on the loopback interface
  * only; nothing in this project is deployed.</p>
@@ -59,12 +61,17 @@ public final class MicroLendApplication {
                     file.getFileName().toString());
                 System.out.println("Posted " + report.posted() + "; refused as duplicates: "
                     + report.duplicateReferences());
+            } finally {
+                root.importAudit().forEach(line -> System.out.println("Audit " + line.at() + " "
+                    + line.bank() + " " + line.sourceName() + ": " + line.outcome()));
             }
             return;
         }
         final TellerWebServer server = new TellerWebServer(root.tellerPoster(),
-            root.endOfDayEngine()::run, operator, PORT);
-        server.route(HttpMethod.GET, "/statement", new StatementFormPage())
+            root.endOfDayEngine()::run, operator, PORT)
+            .route(HttpMethod.GET, "/loans/new", new NewLoanFormPage())
+            .route(HttpMethod.POST, "/loans", new OpenLoanPage(root.originationService()))
+            .route(HttpMethod.GET, "/statement", new StatementFormPage())
             .route(HttpMethod.POST, "/statement", new StatementPage(root.statementRenderer()))
             .route(HttpMethod.GET, "/portfolio", new PortfolioFormPage())
             .route(HttpMethod.POST, "/portfolio", new PortfolioPage(root.portfolioReporter()));

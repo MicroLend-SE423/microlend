@@ -38,6 +38,21 @@ class LoanApplicationTest {
     }
 
     @Test
+    @DisplayName("DEF-040: maturity counts the grace months before the first instalment (BR-13)")
+    void maturityIncludesGraceMonths() {
+        final LoanApplication application = new ApplicationBuilder().grace(3).build();
+        assertEquals(3, application.graceMonths());
+        assertEquals(LocalDate.of(2028, 3, 1), application.maturityDate());
+    }
+
+    @Test
+    @DisplayName("a negative number of grace months is refused")
+    void rejectsNegativeGraceMonths() {
+        assertThrows(InvalidLoanApplicationException.class,
+            () -> new ApplicationBuilder().grace(-1).build());
+    }
+
+    @Test
     @DisplayName("age is counted in completed years: the day before the 18th birthday is 17")
     void ageInCompletedYears() {
         final Applicant applicant =
@@ -129,7 +144,7 @@ class LoanApplicationTest {
     @DisplayName("an application needs an applicant, an amount, a disbursement date and a product")
     void rejectsMissingApplicationField() {
         assertThrows(InvalidLoanApplicationException.class,
-            () -> new LoanApplication(null, money("50000.00"), 12, DISBURSEMENT, PRODUCT));
+            () -> new LoanApplication(null, money("50000.00"), 12, 0, DISBURSEMENT, PRODUCT));
     }
 
     @Test
@@ -137,7 +152,7 @@ class LoanApplicationTest {
     void rejectsZeroRequestedAmount() {
         final Applicant applicant = new ApplicationBuilder().applicant();
         assertThrows(InvalidLoanApplicationException.class,
-            () -> new LoanApplication(applicant, Money.ZERO, 12, DISBURSEMENT, PRODUCT));
+            () -> new LoanApplication(applicant, Money.ZERO, 12, 0, DISBURSEMENT, PRODUCT));
     }
 
     @Test
@@ -145,7 +160,7 @@ class LoanApplicationTest {
     void rejectsZeroTenure() {
         final Applicant applicant = new ApplicationBuilder().applicant();
         assertThrows(InvalidLoanApplicationException.class,
-            () -> new LoanApplication(applicant, money("50000.00"), 0, DISBURSEMENT, PRODUCT));
+            () -> new LoanApplication(applicant, money("50000.00"), 0, 0, DISBURSEMENT, PRODUCT));
     }
 
     @Test

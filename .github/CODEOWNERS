@@ -6,7 +6,7 @@
 #
 # Muhammad Ibrahim (2023446) - origination, delinquency, ledger.importing; M1 integrator
 # Hassan Khalid    (2023242) - products, reporting
-# Tughral Hussain  (2023532) - ledger, web layer
+# Tughral Hussain  (2023532) - ledger, persistence, web layer
 
 # Default: any team member may review
 *                                   @tughral1 @mIBRAHIM707 @Hassan242-kk
@@ -33,12 +33,20 @@
 /src/main/java/**/web/              @tughral1
 /src/test/java/**/web/              @tughral1
 
+/src/main/java/**/persistence/      @tughral1
+/src/test/java/**/persistence/      @tughral1
+
 # Shared foundations: the money value object and the domain exception hierarchy
 # are depended on by every module, so all three owners review changes to them.
 /src/main/java/**/common/           @tughral1 @mIBRAHIM707 @Hassan242-kk
 
-# Quality records and the build gate
-/qa/risk-register.md                @mIBRAHIM707
-/qa/rtm.md                          @Hassan242-kk
+# Quality records and the build gate. Record owners follow the M3 SE431 lead
+# rotation fixed in the M1 SE423 document, section 2.
+/qa/sqap.md                         @tughral1
+/qa/risk-register.md                @tughral1
+/qa/rtm.md                          @mIBRAHIM707
+/qa/test-execution-report*.md      @mIBRAHIM707
+/qa/gqm*.md                         @Hassan242-kk
+/qa/final-audit.md                  @Hassan242-kk
 /config/checkstyle.xml              @tughral1 @mIBRAHIM707 @Hassan242-kk
 /.github/workflows/                 @tughral1
