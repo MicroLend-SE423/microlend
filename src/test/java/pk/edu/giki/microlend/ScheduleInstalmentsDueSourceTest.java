@@ -167,4 +167,36 @@ class ScheduleInstalmentsDueSourceTest {
         entries.add(LedgerEntry.reversalOf(partialPrincipal, "bounced", at.plusSeconds(60)));
         assertEquals(money("3000.00"), withLedger.owing(LOAN, DUE_2).get(0).principal());
     }
+
+    @Test
+    @DisplayName("advance credit from an overpayment settles the next instalments when they fall due, oldest first (DEF-053, BR-21)")
+    void advanceCreditSettlesLaterInstalments() {
+        final List<LedgerEntry> entries = new ArrayList<>();
+        final Instant at = Instant.parse("2027-02-15T10:00:00Z");
+        // Instalment 1 paid in full (3,120.00), plus 3,080.00 of overpayment held as advance credit.
+        entries.add(LedgerEntry.credit(LOAN, EntryType.INTEREST_REPAYMENT, money("120.00"), at));
+        entries.add(LedgerEntry.credit(LOAN, EntryType.PRINCIPAL_REPAYMENT, money("3000.00"), at));
+        final LedgerEntry advance =
+            LedgerEntry.credit(LOAN, EntryType.ADVANCE_CREDIT, money("3080.00"), at);
+        entries.add(advance);
+        final ScheduleInstalmentsDueSource withLedger =
+            new ScheduleInstalmentsDueSource(schedules, id -> List.copyOf(entries));
+
+        // The credit covers instalment 2 (80.00 interest + 3,000.00 principal) exactly, so it is
+        // not owed when it falls due and only instalment 3 is.
+        assertEquals(List.of(), sequences(withLedger.owing(LOAN, DUE_2)));
+        assertEquals(List.of(3), sequences(withLedger.owing(LOAN, DUE_3)));
+
+        // A smaller credit covers interest first, then principal, leaving the shortfall owed.
+        entries.remove(advance);
+        entries.add(LedgerEntry.credit(LOAN, EntryType.ADVANCE_CREDIT, money("3050.00"), at));
+        final InstalmentDue shortfall = withLedger.owing(LOAN, DUE_2).get(0);
+        assertEquals(Money.ZERO, shortfall.interest());
+        assertEquals(money("30.00"), shortfall.principal());
+
+        // Reversing the credit puts the full amounts back (BR-24).
+        final LedgerEntry smaller = entries.get(entries.size() - 1);
+        entries.add(LedgerEntry.reversalOf(smaller, "bounced", at.plusSeconds(60)));
+        assertEquals(money("3000.00"), withLedger.owing(LOAN, DUE_2).get(0).principal());
+    }
 }
