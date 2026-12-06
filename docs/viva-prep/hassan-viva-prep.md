@@ -38,7 +38,7 @@ Refs: `main/products/LoanProduct.java:22-146`; `main/reporting/StatementRenderer
 
 ### Q2. Walk me through how a schedule gets from an application to the ledger.
 Origination approves the application and works out the loan's own rate: product base rate plus the risk-grade spread in basis points. It then calls my five-argument `generateSchedule` with that rate. The schedule is saved to the `instalment` table, stored as whole paisa. When a payment or end of day runs, the ledger asks `ScheduleInstalmentsDueSource` what is owed. That class reads the saved schedule and deducts what the ledger says is already paid. On a full payoff, the ledger asks `ProductEarlySettlementRebate`, which finds the loan's product and lets the product apply its own rule.
-Refs: `main/origination/LoanOriginationService.java:65-68`; `main/persistence/SqliteScheduleRepository.java:80-93`; `main/CompositionRoot.java:137-139`; `main/ScheduleInstalmentsDueSource.java:127-154`; `main/ProductEarlySettlementRebate.java:43-49`.
+Refs: `main/origination/LoanOriginationService.java:71-74`; `main/persistence/SqliteScheduleRepository.java:80-93`; `main/CompositionRoot.java:137-139`; `main/ScheduleInstalmentsDueSource.java:127-154`; `main/ProductEarlySettlementRebate.java:43-49`.
 
 ### Q3. Why do `ScheduleInstalmentsDueSource` and `ProductEarlySettlementRebate` sit in the root package rather than in `products`?
 They implement interfaces owned by `ledger` (`InstalmentsDueSource`, `EarlySettlementRebate`) and read `products` types. If they lived in `products`, then `products` would depend on `ledger`. The architecture only allows `ledger -> products`, so that would create a cycle. Putting the adapters next to `CompositionRoot` keeps both modules clean. These are team decisions D-02 and D-03.
@@ -63,8 +63,8 @@ Two kinds of test. First, `factoryMethodIsUsed` builds an anonymous `LoanProduct
 Refs: `test/products/LoanProductTest.java:126-155`; `test/products/InterestCalculatorContract.java:22-62`; `test/products/FlatRateCalculatorTest.java:15`.
 
 ### Q8. How would you add a fourth product, say a balloon loan? What has to change?
-Write a `BalloonCalculator` that honours the `InterestCalculator` contract. Write a `BalloonProduct` that returns it from `createInterestCalculator` and states its rebate rule. Then add one entry to the type-to-constructor map in `SqliteProductCatalogue`, because the stored `product_type` has to map to a class somewhere. `LoanProduct.generateSchedule`, `ScheduleAssembler` and the ledger do not change. The new calculator test extends `InterestCalculatorContract`, so it gets the shared checks for free.
-Refs: `main/persistence/SqliteProductCatalogue.java:22-24`, `:43-45`, `:79-82`.
+Write a `BalloonCalculator` that honours the `InterestCalculator` contract. Write a `BalloonProduct` that returns it from `createInterestCalculator` and states its rebate rule. Then add one entry to the type-to-constructor map in `SqliteProductCatalogue`, because the stored `product_type` has to map to a class somewhere. Without it, loading the product throws `PersistenceException` for an unknown type. The schema also has to change: the `loan_product` table has `CHECK (product_type IN ('FLAT_RATE', 'REDUCING_BALANCE', 'BULLET'))`, so a balloon row cannot be inserted until a new migration step widens that constraint. `LoanProduct.generateSchedule`, `ScheduleAssembler` and the ledger do not change. The new calculator test extends `InterestCalculatorContract`, so it gets the shared checks for free. So the domain workflow stays closed for modification, but the storage mapping and the schema each need one change.
+Refs: `main/persistence/SqliteProductCatalogue.java:22-24`, `:42-45`, `:79-83`; `main/persistence/SchemaMigrator.java:38-39`.
 
 ### Q9. Early-settlement rebate is also abstract on `LoanProduct`. Is that the same pattern?
 It is not a factory method. It is a plain polymorphic method, `earlySettlementRebate(Schedule, LocalDate)`, that each product implements. Flat rate returns zero. Reducing balance refunds future months plus the unearned part of the current month. Bullet refunds only the months not yet begun (BR-22). I put it on the product so the ledger adapter needs no switch on product type. The shared day-count arithmetic is in `SettlementInterest`.
@@ -74,7 +74,7 @@ Refs: `main/products/LoanProduct.java:157`; `main/products/FlatRateProduct.java:
 
 ### Q10. What refactoring did you do at M3?
 Be straight about this. The M3 plan gave me "refactor the `LoanProduct` constructor and `validate` guard runs" (SA-31, SA-32, DEF-030), and I did not deliver it. The static-analysis report says no `refactor:` commit of mine reached develop, and those 7 PMD findings are still open. The structural change I did make was C-3. I added a rate parameter to `generateSchedule` and turned the two older signatures into one-line delegations to the new one, so every existing caller kept its behaviour. The DEF-027 fix also removed the faulty `residue()` helper, but that is a bug fix, not a behaviour-preserving refactoring.
-Refs: `docs/planning/m3-plan.md:73`; `qa/static-analysis-report.md:215-216`, `:291` [records]; `main/products/LoanProduct.java:77-80`, `:99-102`; `git show b27ad55`.
+Refs: `docs/planning/m3-plan.md:78`; `qa/static-analysis-report.md:215-216`, `:291` [records]; `main/products/LoanProduct.java:77-80`, `:99-102`; `git show b27ad55`.
 
 ### Q11. How did you know the C-3 change did not break existing schedules?
 The old entry points now call the new one with `annualRateBp`, the product's own base rate. That is exactly the rate they used before, so their output cannot change. The existing tests stayed untouched and still pass: `sumInvariant` across all three products, and the three golden schedules. The green commit `b81d3c0` changes no test file, which matches our TDD rule that green commits do not edit `src/test`. The new behaviour has its own red test: grade C on an 18% product schedules at 21%.
@@ -88,7 +88,7 @@ Refs: `main/products/LoanProduct.java:46-65`, `:213-225`; `test/products/LoanPro
 
 ### Q13. Explain C-3 and DEF-025.
 BR-09 says a riskier grade pays a spread on top of the base rate, for example +3.00% for grade C. Before M3, the schedule always used the product's base rate, so a grade C borrower on an 18% product was scheduled at 18%. I added `generateSchedule(..., int loanRateBp)`, which rejects a negative rate and turns basis points into percent with `BigDecimal.valueOf(loanRateBp, 2)`. Origination now passes base plus spread. The test checks 10,000.00 flat at 21% over 12 months gives exactly 2,100.00 interest, and Ibrahim's origination test checks a grade C loan is stored at 2100 bp.
-Refs: `main/products/LoanProduct.java:123-130`; `main/origination/LoanOriginationService.java:65-68`; `test/products/LoanProductTest.java:230-237`; `test/origination/LoanOriginationServiceTest.java:99-109`.
+Refs: `main/products/LoanProduct.java:123-130`; `main/origination/LoanOriginationService.java:71-74`; `test/products/LoanProductTest.java:230-237`; `test/origination/LoanOriginationServiceTest.java:99-109`.
 
 ### Q14. Explain DEF-027 and your fix.
 Flat rate works out total interest once, splits it evenly, and the last month takes what is left. At 1 basis point on 1,000.00 over 36 months the total is 0.30. The even share is 0.0083, which rounds HALF_EVEN up to 0.01. Thirty-five of those is 0.35, more than the whole total. The old code then fell back to charging 0.01 in the last month too, so the borrower paid 0.36 instead of 0.30. Now, if the rounded share times (n - 1) would exceed the total, I truncate the share instead (`RoundingMode.DOWN`), one paisa lower. Here that gives 35 × 0.00 plus 0.30 in the last month, which totals exactly 0.30.
@@ -118,7 +118,7 @@ Refs: `git log --author=Hassan242-kk --all`; `test/products/*`; `qa/gqm.md:119` 
 
 ### Q20. What are the golden schedules, and why are they useful?
 They are three CSV files, one per product, each 100,000 over 12 months disbursed on the 31st. They were worked out independently of the code, and the test compares the generated schedule to them instalment by instalment: date, principal and interest. Unlike the other tests, they do not trust the code's own totals, so they would catch a formula that is consistent but wrong. Disbursing on the 31st also checks end-of-month clamping of due dates. QR-02 asks for 30 golden schedules. We have 3, and the "golden schedules towards 30" item in my plan was not completed.
-Refs: `test/products/GoldenScheduleTest.java:20-36`, `:56-77`; `main/products/DueDateCalculator.java:58`; `docs/planning/m3-plan.md:74`.
+Refs: `test/products/GoldenScheduleTest.java:20-36`, `:56-77`; `main/products/DueDateCalculator.java:58`; `docs/planning/m3-plan.md:79`.
 
 ### Q21. Why did your existing tests not catch DEF-027?
 `sumInvariant` checks that instalments add up to principal plus the schedule's own total interest. If the schedule charges 0.36 in total, it still adds up to its own 0.36, so the test passes. It checks internal consistency, not correctness against an independent value. The defect log says exactly this. The lesson is the same as for golden schedules: compare with a number worked out by hand, which the new test does (0.30).
@@ -139,8 +139,8 @@ It is immutable and final. It is always at scale 2. It cannot be negative: `Mone
 Refs: `main/common/Money.java:20-21`, `:26-29`, `:58-79`, `:100-109`, `:175-184`.
 
 ### Q25. What is HALF_EVEN and why use it? Where does rounding happen in a schedule?
-HALF_EVEN, or banker's rounding, rounds an exact half to the even neighbour, so 0.005 becomes 0.00 and 0.015 becomes 0.02. Over many values the ups and downs cancel, whereas HALF_UP always pushes upwards and so slightly overcharges. BR-15 requires it at every step. In `products`, all rounding goes through one class, `Rounding`. Intermediate results are kept at DECIMAL128 precision, and each amount is rounded once when it becomes `Money`. Whatever rounding residue is left lands in the final instalment, so the schedule adds up exactly (BR-14). The boundary test checks the .005, .015 and .025 cases.
-Refs: `main/products/Rounding.java:15`, `:28-30`, `:49-51`; `main/products/ScheduleAssembler.java:61-68`; `test/products/FlatRateCalculatorTest.java:45-53`; `docs/business-rules.md:47-48`.
+HALF_EVEN, or banker's rounding, rounds an exact half to the even neighbour, so 0.005 becomes 0.00 and 0.015 becomes 0.02. Over many values the ups and downs cancel, whereas HALF_UP always pushes upwards and so slightly overcharges. BR-15 requires it at every step. In `products`, all rounding goes through one class, `Rounding`. Intermediate results are kept at DECIMAL128 precision, and each amount is rounded once when it becomes `Money`. The schedule still adds up exactly (BR-14), but the residue is handled in two places. `ScheduleAssembler` absorbs only the principal residue: the last instalment's principal is the principal lent minus everything due before it. Interest residue is each calculator's job. Flat rate rounds the total once and puts what is left in the last month. Reducing balance rounds each month's interest on that month's balance, so there is no interest residue to move. The assembler's only interest job is to add the grace-period interest to instalment 1 (BR-13). The boundary test checks the .005, .015 and .025 cases.
+Refs: `main/products/Rounding.java:15`, `:28-30`, `:49-51`; `main/products/ScheduleAssembler.java:56`, `:61-68`; `main/products/FlatRateCalculator.java:22-24`, `:52`; `main/products/ReducingBalanceCalculator.java:45`; `test/products/FlatRateCalculatorTest.java:45-53`; `docs/business-rules.md:47-48`.
 
 ---
 
@@ -160,7 +160,7 @@ Refs: `main/products/ReducingBalanceCalculator.java:61-71`; `main/persistence/Pa
 
 ### H4. Why does the affordability check use the base rate when the schedule uses the risk-graded rate? Is that not inconsistent?
 It is deliberate and written into the rules. BR-04 says the new loan's instalment for the 40% burden test is computed on the requested amount at the product's base rate, before any spread or cap. The reason is that the grade depends on the burden ratio. If the burden depended on the grade-adjusted rate, the calculation would be circular. So origination calls the base-rate `generateSchedule` for the burden, then the rate-aware one for the actual loan.
-Refs: `docs/business-rules.md:28`; `main/origination/LoanOriginationService.java:97-107`, `:65-68`.
+Refs: `docs/business-rules.md:28`; `main/origination/LoanOriginationService.java:112-113` (base-rate call; reasoning in the Javadoc at `:93-102`), `:71-74`.
 
 ### H5 (spare). With DEF-027, the whole 0.30 lands in the last month. Why not spread it more evenly?
 BR-14 only requires that the total is exact and the residue sits in the final instalment. That is now true, and the case only arises at absurdly low rates. Spreading the paisa across months (for example the first k months get one extra paisa) would be fairer, but it would change the rule the M1 design and the golden files are built on, and it would be a separate change request. Good answer: "correct per BR-14, possible improvement, not worth breaking the agreed rule for a 1 bp product".

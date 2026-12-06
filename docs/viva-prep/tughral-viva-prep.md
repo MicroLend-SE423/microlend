@@ -6,7 +6,7 @@ Modules: `ledger`, `persistence`, `web`. Pattern: Decorator (`RepaymentPoster` c
 
 ## How to read the references
 
-- Every file:line reference is to `origin/develop` at commit `30dadcd` (the merge of PR #31, 6 Dec 2026). The local checkout is on `feature/ledger-guard-refactor`, which is behind `develop`, so open files with `git show origin/develop:<path>`, not from disk, or the line numbers will not match.
+- Every file:line reference was re-checked against `develop` after PRs #42, #47 and #48 merged (commit `9423fec` on `docs/viva-prep`, 6 Dec 2026). Check out an up-to-date `develop` before opening files, or the line numbers will not match.
 - `main:` means `src/main/java/pk/edu/giki/microlend/`, and `test:` means `src/test/java/pk/edu/giki/microlend/`.
 - Commit hashes are from `git log --author=tughral1 origin/develop`.
 
@@ -17,7 +17,7 @@ teller chain:  AuditLoggingPoster -> TimingPoster -> LockingPoster -> Transactio
 import chain:  IdempotencyGuardPoster -> TimingPoster -> LockingPoster -> TransactionalPoster -> CoreRepaymentPoster
 ```
 
-Both chains share one `LockingPoster(TransactionalPoster(Core))` instance, built at `main:CompositionRoot.java:98-102`. The import chain is wrapped at `:105-107` and the teller chain at `:108-110`.
+Both chains share one `LockingPoster(TransactionalPoster(Core))` instance, built at `main:CompositionRoot.java:102-106`. The import chain is wrapped at `:109-111` and the teller chain at `:112-114`.
 
 ---
 
@@ -27,7 +27,7 @@ Both chains share one `LockingPoster(TransactionalPoster(Core))` instance, built
 
 **Answer.** The browser POSTs the form to `/repayments`. `TellerWebServer` reads at most 8 KiB of the body, decodes it and asks the `RouteTable` for the page. `RepaymentPage` checks the input at the boundary: the amount must be within the teller limit and have at most two decimals, and the loan id and date must parse. It then builds a cash `RepaymentCommand` and calls the teller chain inside `OperatorContext.runAs`, so the audit decorator can see which operator is posting. The chain audits, times, locks the account, opens one `BEGIN IMMEDIATE` transaction, and the core poster allocates the payment and writes the balanced ledger lines. The page shows a receipt, or a 400, 404, 409 or 422 page that gives the reason.
 
-**Refs:** `main:web/TellerWebServer.java:121-139`; `main:web/RepaymentPage.java:57-85` (status mapping `:92-103`); `main:web/OperatorContext.java:34-41`; `main:CompositionRoot.java:98-110`.
+**Refs:** `main:web/TellerWebServer.java:121-139`; `main:web/RepaymentPage.java:57-85` (status mapping `:92-103`); `main:web/OperatorContext.java:34-41`; `main:CompositionRoot.java:102-114`.
 
 ### Q2. What does `CoreRepaymentPoster.post` do, step by step?
 
@@ -49,15 +49,15 @@ Both chains share one `LockingPoster(TransactionalPoster(Core))` instance, built
 
 ### Q5. PR #28 (DEF-014): what limits did you add, and why check the amount before creating `Money`?
 
-**Answer.** There are two boundary checks. First, the server reads at most `MAX_FORM_BYTES` (8 KiB) plus one byte of a POST body, and answers 413 without decoding anything larger. Second, `RepaymentPage` refuses an amount above `TELLER_LIMIT`, PKR 10,000,000.00, which is ten times the largest product maximum. The bound is checked with `compareTo` and `scale()` before `Money.of`, because those only read the exponent. `Money.of` would rescale a value like `1e10000000`, and that takes seconds. The limit was 1,000,000.00 in my first commit and was raised to 10,000,000.00 after review, so that a full early payoff is never refused at the counter.
+**Answer.** There are two boundary checks. First, the server reads at most `MAX_FORM_BYTES` (8 KiB) plus one byte of a POST body, and answers 413 without decoding anything larger. Second, `RepaymentPage` refuses an amount above `TELLER_LIMIT`, PKR 10,000,000.00, which is ten times the largest product maximum. The bound is checked with `compareTo` and `scale()` before `Money.of`, because those only read the exponent. When I wrote it, `Money.of` would rescale a value like `1e10000000`, which takes seconds. Since DEF-043, `Money.of` itself refuses more than 16 whole digits from the exponent before rescaling (`main:common/Money.java:66-69`), so the web check is now a second guard. The comment at `RepaymentPage.java:61-62` still gives the old reason. The limit was 1,000,000.00 in my first commit and was raised to 10,000,000.00 after review, so that a full early payoff is never refused at the counter.
 
-**Refs:** `main:web/TellerWebServer.java:40, 124-129`; `main:web/RepaymentPage.java:39, 60-70`; tests `test:web/TellerWebServerTest.java:299-349`; commits `a2bd899`, `ac5dcf7`.
+**Refs:** `main:web/TellerWebServer.java:40, 124-129`; `main:web/RepaymentPage.java:39, 60-70`; `main:common/Money.java:62-69`; tests `test:web/TellerWebServerTest.java:299-349`; commits `a2bd899`, `ac5dcf7`.
 
 ### Q6. PR #26: what does `LoanAccount.writeOff` do, and why does it keep the outstanding principal?
 
-**Answer.** `writeOff(date)` returns a new `WRITTEN_OFF` account that has a closure date. A closed or already written-off loan is refused through `ensureAcceptsPayment`, and a null date is also refused. The account keeps its outstanding principal because that is the amount written off. `WriteOffPosting.linesFor` uses it to build one balanced pair: a `WRITE_OFF` debit and a `PRINCIPAL_WRITTEN_OFF` credit. If nothing is outstanding, there are no lines. The end-of-day engine calls this, and saves the lines and the account in one `BEGIN IMMEDIATE` transaction. Schema version 4 rebuilt `ledger_entry` so its CHECK constraint accepts the new credit type.
+**Answer.** `writeOff(date)` returns a new `WRITTEN_OFF` account that has a closure date. A closed or already written-off loan is refused through `ensureAcceptsPayment`, and a null date is also refused. The account keeps its outstanding principal because that is the amount written off. `WriteOffPosting.linesFor` uses it to build one balanced pair: a `WRITE_OFF` debit and a `PRINCIPAL_WRITTEN_OFF` credit. If nothing is outstanding, there are no lines. The end-of-day engine calls this. `SqliteDailyResultStore.record` then writes the snapshot, the lines and the account in one `BEGIN IMMEDIATE` transaction. It writes the lines one at a time with `append` inside that transaction, not with `appendAll`, so the transaction is what makes them all-or-nothing. The `WriteOffPosting` Javadoc (`:12-14`) wrongly says `appendAll`. Schema version 4 rebuilt `ledger_entry` so its CHECK constraint accepts the new credit type.
 
-**Refs:** `main:ledger/LoanAccount.java:156-162`; `main:ledger/WriteOffPosting.java:30-46`; caller `main:delinquency/EndOfDayEngine.java:116-120`; same transaction `main:persistence/SqliteDailyResultStore.java:98-115`; tests `test:ledger/LoanAccountTest.java:211-257`, `test:ledger/WriteOffPostingTest.java:29-66`; commit `695cb2e`.
+**Refs:** `main:ledger/LoanAccount.java:156-162`; `main:ledger/WriteOffPosting.java:30-46`; caller `main:delinquency/EndOfDayEngine.java:116-120`; same transaction `main:persistence/SqliteDailyResultStore.java:101-118` (lines appended one by one at `:110-112`); tests `test:ledger/LoanAccountTest.java:211-257`, `test:ledger/WriteOffPostingTest.java:29-66`; commit `695cb2e`.
 
 ### Q7. PR #27 (DEF-013): what was missing for the early-settlement rebate, and how did you fix it?
 
@@ -73,17 +73,17 @@ Both chains share one `LockingPoster(TransactionalPoster(Core))` instance, built
 
 **Answer.** `RepaymentPoster` is the Component interface, and `CoreRepaymentPoster` is the concrete component that does the real posting. `RepaymentPosterDecorator` is the abstract decorator: it both is a `RepaymentPoster` and has a `RepaymentPoster`, and its default `post` just forwards. Each concrete decorator adds one behaviour around `super.post(command)`: audit, timing, idempotency, locking or transaction. The chains are assembled only at the composition root, so each call path picks its own combination without any class knowing about the others.
 
-**Refs:** `main:ledger/RepaymentPosterDecorator.java:14-37`; `main:ledger/RepaymentPoster.java`; `main:CompositionRoot.java:98-110`; design `docs/M1-SE423-Proposal-OOD-Pattern-Plan.md:725-758`.
+**Refs:** `main:ledger/RepaymentPosterDecorator.java:14-37`; `main:ledger/RepaymentPoster.java`; `main:CompositionRoot.java:102-114`; design `docs/M1-SE423-Proposal-OOD-Pattern-Plan.md:725-758`.
 
 ### Q9. Does the order of decorators matter? Justify your order.
 
 **Answer.** Yes, order is part of the design.
 - **Idempotency is outermost on the import chain,** so a duplicate bank reference is refused before anything is timed, locked or posted.
-- **Audit is outermost on the teller chain,** so every attempt is journalled, including refusals and a missing operator.
+- **Audit is outermost on the teller chain,** so every attempt that reaches the chain is journalled, posted or refused. Two exceptions: a posting with no operator is refused before the `try`, so it gets no audit line, and only a refusal that is a `LoanDomainException` is journalled (see weak spot 5).
 - **Timing sits outside locking,** so the measured time includes waiting for the lock. That is the time a teller actually experiences.
 - **Locking sits outside the transaction, and the transaction directly wraps the core,** so the read, allocate and save sequence is one unit. (Why locking is outside: see H2.)
 
-**Refs:** `main:ledger/IdempotencyGuardPoster.java:9-12, 39-51`; `main:ledger/AuditLoggingPoster.java:40-56`; `main:ledger/TimingPoster.java:33-43`; `main:CompositionRoot.java:98-110`; `test:CompositionRootTest.java:98-99` (duplicate refused before it is timed).
+**Refs:** `main:ledger/IdempotencyGuardPoster.java:9-12, 39-51`; `main:ledger/AuditLoggingPoster.java:40-56` (missing operator refused at `:41-46`, before the `try` at `:48`); `main:ledger/TimingPoster.java:33-43`; `main:CompositionRoot.java:102-114`; `test:CompositionRootTest.java:98-105` (duplicate refused before it is timed).
 
 ### Q10. Why an abstract base class and not just the interface?
 
@@ -101,7 +101,7 @@ Both chains share one `LockingPoster(TransactionalPoster(Core))` instance, built
 
 **Answer.** It reads a monotonic nanosecond ticker before and after, and records the duration and a success flag in a `finally`. So a refused posting is timed too, and the result or exception passes through unchanged. The ticker is injected, so tests use a fake clock instead of real time. In production it is `System::nanoTime`, and measurements go into the composition root's `timings` list.
 
-**Refs:** `main:ledger/TimingPoster.java:25-43`; `main:CompositionRoot.java:106, 109`; `test:ledger/TimingPosterTest.java`.
+**Refs:** `main:ledger/TimingPoster.java:25-43`; `main:CompositionRoot.java:110, 113`; `test:ledger/TimingPosterTest.java`.
 
 ---
 
@@ -175,9 +175,9 @@ There are also robustness cases: exponent amounts like `1e10000000` must give a 
 
 ### Q21. Why is money never a `double`, and what does your `Money` type guarantee?
 
-**Answer.** In binary floating point, 0.1 + 0.2 is not 0.3. Small errors per instalment add up across a portfolio into a ledger that does not balance, so constraint C-01 forbids `double` and `float`. `Money` wraps a `BigDecimal` and is immutable. It refuses null, negative values, more than two decimals and more than 16 whole digits, and it always normalises to scale 2 with HALF_EVEN rounding. `minus` refuses to go negative, because direction is shown by the debit or credit column, never by a sign. `equals` uses `compareTo`, so 1.0 and 1.00 are equal. In SQLite every amount is stored as an exact INTEGER number of paisa.
+**Answer.** In binary floating point, 0.1 + 0.2 is not 0.3. Small errors per instalment add up across a portfolio into a ledger that does not balance, so constraint C-01 forbids `double` and `float`. `Money` wraps a `BigDecimal` and is immutable. It refuses null, negative values, more than two decimals and more than 16 whole digits. It never rounds an amount it is given: `10.005` is refused, and a value like `5` is only padded to `5.00`. HALF_EVEN rounding applies where the system computes an amount, in `percentage`. `minus` refuses to go negative, because direction is shown by the debit or credit column, never by a sign. `equals` uses `compareTo`, so 1.0 and 1.00 are equal. In SQLite every amount is stored as an exact INTEGER number of paisa.
 
-**Refs:** `main:common/Money.java:15-21, 26-39, 58-79, 100-109, 175-184`; `main:persistence/Paisa.java:15-21`; `test:common/MoneyTest.java:96-102` (exact addition), `:141-148` (scale).
+**Refs:** `main:common/Money.java:15-21, 26-39, 58-79` (extra decimals refused at `:70-73`), `:100-109`, `:120-130` (HALF_EVEN in `percentage`), `:175-184`; `main:persistence/Paisa.java:15-21`; `test:common/MoneyTest.java:34-39` (`10.005` refused), `:96-102` (exact addition), `:118-125` (HALF_EVEN percentage), `:141-148` (scale).
 
 ---
 
@@ -197,7 +197,7 @@ The repositories join the open transaction through a `ThreadLocal` connection in
 
 **Answer.** A posting holds at most one account lock and never a second, so no lock cycle can form between accounts. Within a posting, the order is always the same: the JVM account lock first, then the SQLite write lock. The end-of-day engine follows the same order: it takes the account lock, then `record` opens its `BEGIN IMMEDIATE`. The account lock is released in a `finally`, and `LockingPosterTest` checks it is released when the wrapped poster throws.
 
-**Refs:** `main:common/LockRegistry.java:13-15`; `main:ledger/LockingPoster.java:16, 37-42`; `main:delinquency/EndOfDayEngine.java:102-130`; `main:persistence/SqliteDailyResultStore.java:98-100`; `test:ledger/LockingPosterTest.java:65-98`.
+**Refs:** `main:common/LockRegistry.java:13-15`; `main:ledger/LockingPoster.java:16, 37-42`; `main:delinquency/EndOfDayEngine.java:102-131`; `main:persistence/SqliteDailyResultStore.java:101-103`; `test:ledger/LockingPosterTest.java:65-98`.
 
 ---
 
@@ -221,9 +221,9 @@ To be honest about the limit: there is no database trigger blocking UPDATE or DE
 - **Each posting:** `requireBalanced` sums the debits and credits of all the lines before anything is written, and throws `LedgerImbalanceException` if they differ.
 - **The database:** CHECK constraints refuse a row with both or neither column set.
 
-Every multi-line posting, whether a repayment, a rebate pair or a write-off pair, is written with `appendAll`, all or nothing.
+Every multi-line posting is written all or nothing. A repayment, including its rebate pair, is written with `appendAll`. A write-off pair is written line by line with `append` inside the single `BEGIN IMMEDIATE` transaction of `SqliteDailyResultStore.record`, which gives the same all-or-nothing result.
 
-**Refs:** `main:ledger/LedgerEntry.java:88-120`; `main:ledger/CoreRepaymentPoster.java:91-92, 153-163`; `main:ledger/LedgerWriter.java:14-20`; `test:ledger/CoreRepaymentPosterTest.java:83-84, 191-192`.
+**Refs:** `main:ledger/LedgerEntry.java:88-120`; `main:ledger/CoreRepaymentPoster.java:91-92, 153-163`; `main:ledger/LedgerWriter.java:14-20`; `main:persistence/SqliteDailyResultStore.java:103-116` (write-off lines); `test:ledger/CoreRepaymentPosterTest.java:83-84, 191-192`.
 
 ---
 
@@ -241,7 +241,7 @@ A flat list of steps cannot express "around, with try/finally" without turning e
 
 Note: the M1 document records only inheritance and Proxy as rejected alternatives, not a pipeline list. Present this as your own reasoning, not as a documented M1 decision.
 
-**Refs:** `main:ledger/LockingPoster.java:37-42`; `main:persistence/SqliteDatabase.java:86-101`; `main:ledger/IdempotencyGuardPoster.java:42-51`; `main:ledger/TimingPoster.java:36-42`; `test:CompositionRootTest.java:82-99`.
+**Refs:** `main:ledger/LockingPoster.java:37-42`; `main:persistence/SqliteDatabase.java:86-101`; `main:ledger/IdempotencyGuardPoster.java:42-51`; `main:ledger/TimingPoster.java:36-42`; `test:CompositionRootTest.java:82-105`.
 
 ### H2. Why is `LockingPoster` outside `TransactionalPoster`, not inside?
 
@@ -249,7 +249,7 @@ Note: the M1 document records only inheritance and Proxy as rejected alternative
 
 **Uncertainty:** no test runs the reversed order to show the stall. This is reasoning from the code, not a measured result.
 
-**Refs:** `main:CompositionRoot.java:98-102`; `main:persistence/SqliteDatabase.java:23, 82-103`; `docs/M1-SE423-Proposal-OOD-Pattern-Plan.md:592`; `main:delinquency/EndOfDayEngine.java:103-104, 120`.
+**Refs:** `main:CompositionRoot.java:102-106`; `main:persistence/SqliteDatabase.java:23, 82-103`; `docs/M1-SE423-Proposal-OOD-Pattern-Plan.md:592`; `main:delinquency/EndOfDayEngine.java:103-104, 120`.
 
 ### H3. What if the loan save fails after the ledger lines are written?
 
@@ -279,14 +279,15 @@ Note: the M1 document records only inheritance and Proxy as rejected alternative
 
 ## I. Weak spots to own before the examiner finds them
 
-These are real inconsistencies on `origin/develop`. If one comes up, acknowledge it plainly.
+These are real inconsistencies on `develop`. If one comes up, acknowledge it plainly.
 
 1. **Stale Javadoc after PR #29.**
    - `LockingPoster` still says it is "wired innermost, directly around `CoreRepaymentPoster`" (`main:ledger/LockingPoster.java:14-16`). In fact `TransactionalPoster` is now between them.
-   - The chain lists in the Javadoc of `CompositionRoot` (`:55-60`, `:195`, `:204`) and of `TellerWebServer`'s constructor (`main:web/TellerWebServer.java:53`) omit `TransactionalPoster`.
+   - The chain lists in the accessor Javadoc of `CompositionRoot` (`:199`, `:208`) and of `TellerWebServer`'s constructor (`main:web/TellerWebServer.java:53`) omit `TransactionalPoster`. The class Javadoc of `CompositionRoot` (`:55-60`) has since been corrected.
+   - `WriteOffPosting` says its lines are posted with `appendAll` (`main:ledger/WriteOffPosting.java:12-14`). `SqliteDailyResultStore.record` actually appends them one by one inside its transaction (`main:persistence/SqliteDailyResultStore.java:110-112`).
    - The code is correct; the comments lag behind it.
 2. **`qa/test-design/white-box.md` section 3** (lines 125-155) still describes `LoanAccount.restore` before the refactor: 7 decisions, V(G) = 8. It is correct as the "before" baseline, but it does not show the "after" state.
-3. **`qa/defect-log.md`** still lists DEF-011, DEF-013, DEF-014, DEF-016 and DEF-022 as "Open" (lines 30, 32, 33, 35, 41), and CAPA-004, CAPA-006 and CAPA-007 as Open (lines 60, 62, 63). That is although PRs #26 to #29 are merged. The status rows were not updated on `develop` as of `30dadcd`.
+3. **`qa/defect-log.md`** lagged the merges: until the final documents (PR #45, 6 Dec) it still listed DEF-011, DEF-013, DEF-014, DEF-016 and DEF-022 as Open, although PRs #26 to #29 had merged by 5 Dec. They are now Verified. If asked, say plainly that the records trailed the code by a few days and were brought up to date before submission.
 4. **Append-only is enforced by the application and roles, not by a database trigger** (see Q24).
 5. **`AuditLoggingPoster` journals refusals only when they are a `LoanDomainException`** (`main:ledger/AuditLoggingPoster.java:52-56`). An unexpected runtime exception, such as a programming error, passes through with no audit line.
 6. **Cross-process safety for end of day** (not your module): `EndOfDayEngine.process` reads the snapshot and account before `record` opens its transaction (`main:delinquency/EndOfDayEngine.java:106-120`). If asked, say your DEF-022 fix covers the posting path, and the end-of-day path belongs to its owner.

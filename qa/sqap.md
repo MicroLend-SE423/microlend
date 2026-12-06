@@ -2,7 +2,7 @@
 
 **Milestone:** M3 (Week 13). Final version of the plan outlined at M1 (`docs/M1-SE431-Quality-Requirements-RTM-SQAP.md` section 3).
 **SE431 M3 lead for this plan:** Tughral Hussain, who reviews and defends it (4.1). **Document lead and integrator:** Muhammad Ibrahim, who drafts and signs off the M3 set (decision D-06, `docs/planning/team-decisions.md`).
-**Version:** 1.0, drafted 2026-12-03 against `develop` before the M3 code freeze; final values filled in on 6 Dec 2026 from the records of the final build, `develop` at `30dadcd` (the merge of PR #31, the last M3 code merge; CI run 47642799919).. `m3-baseline` is the merge commit of the final `develop` -> `main` pull request of 6 Dec 2026; a tag cannot name its own commit in its own files, so `git rev-list -n 1 m3-baseline` gives it.
+**Version:** 1.0, drafted 2026-12-03 against `develop` before the M3 code freeze; final values filled in on 6 Dec 2026 from the records of the final build, `develop` at `30dadcd` (the merge of PR #31, the last M3 code merge; CI run 47642799919). `m3-baseline` is the merge commit of the final `develop` -> `main` pull request of 6 Dec 2026; a tag cannot name its own commit in its own files, so `git rev-list -n 1 m3-baseline` gives it.
 
 ## 1. Purpose and scope
 
