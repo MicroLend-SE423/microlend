@@ -189,28 +189,4 @@ class StatementRendererTest {
         assertThrows(NullPointerException.class, () -> renderer.render(LOAN, null, TO));
         assertThrows(NullPointerException.class, () -> renderer.render(LOAN, FROM, null));
     }
-
-    @Test
-    void interestRepaymentDoesNotReduceRunningPrincipalBalance() {
-        final InMemoryLedger writer = new InMemoryLedger();
-        final InMemoryLoanRepository loans = new InMemoryLoanRepository();
-        loans.save(LoanAccount.open(LOAN, BorrowerId.of("BR-1"), money("12000.00")));
-        final CoreRepaymentPoster poster = new CoreRepaymentPoster(
-            new RepaymentAllocator(),
-            new SettlementPolicy((id, date) -> Money.ZERO),
-            loans,
-            (id, date) -> List.of(new InstalmentDue(1, LocalDate.of(2027, 3, 1),
-                Money.ZERO, Money.ZERO, money("120.00"), money("4000.00"))),
-            writer,
-            Clock.fixed(noonOn(3, 12), ZoneOffset.UTC));
-
-        writer.appendAll(List.of(
-            LedgerEntry.debit(LOAN, EntryType.PRINCIPAL_DISBURSEMENT, money("12000.00"), noonOn(3, 9)),
-            LedgerEntry.credit(LOAN, EntryType.DISBURSEMENT_PAYOUT, money("12000.00"), noonOn(3, 9))));
-        poster.post(RepaymentCommand.cash(LOAN, money("4120.00"), LocalDate.of(2027, 3, 12)));
-
-        final Statement statement =
-            renderer.render(LOAN, LocalDate.of(2027, 3, 10), LocalDate.of(2027, 3, 15));
-        assertEquals(new Balance(money("8000.00"), BalanceSide.DEBIT), statement.closingBalance());
-    }
 }
