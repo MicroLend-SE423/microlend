@@ -13,7 +13,7 @@
 <div class="tile"><div class="v">11.1 s</div><div class="l">QR-01 median</div><div class="s">10,000 loans on 4 threads, CI at <code>30dadcd</code>; 28.9 s before the ledger index (4.4)</div></div>
 <div class="tile"><div class="v">50 / 50</div><div class="l">QR-06 runs passed</div><div class="s">tellers and end of day together, in every <code>qr-evidence</code> CI run on <code>develop</code> (4.2)</div></div>
 <div class="tile"><div class="v">2</div><div class="l">injected end-of-day faults</div><div class="s">plus 14 posting fault points from M2, now also run inside the posting transaction (4.3)</div></div>
-<div class="tile"><div class="v">211</div><div class="l">CI runs</div><div class="s">202 passed; 105 of the 111 since <code>m2-baseline</code> (5.2)</div></div>
+<div class="tile"><div class="v">236</div><div class="l">CI runs</div><div class="s">226 passed; 129 of the 136 since <code>m2-baseline</code> (5.2)</div></div>
 <div class="tile"><div class="v">3</div><div class="l">merged refactorings</div><div class="s">PMD 122 → 117 (PR #22); <code>web</code> 19 → 8 (PR #25); complexity 8 → 1 (PR #30) (3)</div></div>
 <div class="tile"><div class="v">3</div><div class="l">GoF patterns in final code</div><div class="s">Factory Method, Adapter, Decorator (6.3)</div></div>
 </div>
@@ -60,7 +60,7 @@
 | A persistent data layer with a defined schema | SQLite schema version 6 in `SchemaMigrator`, upgraded in place from each earlier version (`SchemaVersion2Test` to `SchemaVersion6Test`) | 1.4 |
 | Automated test suite built test-first, at least 60% of core logic | 609 tests on `develop` at `30dadcd`; JaCoCo branch coverage 87.5% at `30dadcd` against a 60% gate that CI runs; PIT mutation score 92% at `30dadcd` | 2 |
 | Hosted Git repository with individually attributable history | Each member's work on their own branches and PRs under their own account; M3 work tracked in issues #17 and #18 and the M3 plan (PR #16). Non-merge commits on `develop` since `m2-baseline`, at `30dadcd` (`git log --no-merges m2-baseline..30dadcd`): Muhammad Ibrahim 46, Tughral Hussain 34, Hassan Khalid 8 | 2.3; M2 section 7 |
-| CI pipeline that builds and runs the tests on push | `.github/workflows/build.yml`: 211 runs, 202 passed, at the collection of 5 Dec, 01:54 PKT (5.2); the final `develop` run, 47642799919 on `30dadcd`, passed both jobs | 5 |
+| CI pipeline that builds and runs the tests on push | `.github/workflows/build.yml`: 236 runs, 226 passed, at the final collection of 6 Dec after PR #31 merged (5.2); the final `develop` run, 47642799919 on `30dadcd`, passed both jobs | 5 |
 
 ### 1.3 The end-to-end path
 
@@ -403,6 +403,8 @@ QR-01 asks for end of day over 10,000 loans within 20 s on four threads (median 
 
 No task failed in any of these runs. The final run, 47642799919 on `30dadcd`, is slower than the five runs of 5 Dec (median 11.1 s against 5.2 to 7.1 s), but within the limit: its slowest run took 11.4 s against 25 s.
 
+QR-01 names the demonstration machine. On that laptop on 6 Dec, busy with other work, two local runs of the final code missed the limit: medians 55.7 s and 38.8 s, no task failed. The same day the PR #23 code, which took 19.3 s there on 3 Dec, took 45.5 s, so the laptop's load, not the code, made the difference. The team judges QR-01 on the CI runs above and re-runs it on the laptop, with nothing else running, before the demonstration.
+
 **DEF-033: write-ahead logging (PR #23).** On the rollback journal each commit created, synced and deleted a journal file, and readers blocked the writer, so four tasks queued on the write lock and some waited past the 5 s busy timeout; the engine reported those loans and wrote nothing for them, as designed. Write-ahead logging (green `cddd42f`) appends each commit to one log, so the lock is held for far less time. The history is local, on one Windows laptop with 8 processors: the red commit gave a median of 45.4 s with 9 tasks failed over the five runs, the green commit 19.3 s with none.
 
 **DEF-051: an index on the ledger (PR #39).** In CI the five runs of one test grew slower each time, and only one run before the index passed. Reading one loan's ledger scanned the whole `ledger_entry` table, which grows by two penalty lines per loan per business date, so each date took longer than the last; the local measurement behind DEF-033 had not shown the growth. Schema version 6 adds `CREATE INDEX ledger_entry_loan ON ledger_entry (loan_id)` (red `1bd51af`, green `8e9a6ee`; merged `e97970e`). `SchemaVersion6Test` checks with `EXPLAIN QUERY PLAN` that a new database reads one loan's ledger through the index, and that a version-5 database keeps its rows and gains the index when upgraded in place. Since the merge QR-01 has passed in all six `qr-evidence` runs on `develop`, with medians of 5.2 to 11.1 s, and the time no longer grows steadily from date to date.
@@ -475,7 +477,7 @@ M3 runs by branch at that collection ("last run" is the latest run in it); the p
 
 On `develop` all 15 runs passed the `build` job; the 3 failures are the `qr-evidence` job, which runs after a merge and so reports rather than blocks. After the collection, each of the six merges of 5 Dec ran on `develop`: the `qr-evidence` job failed at `c300447` (47531821467), the merge of PR #24, and passed at the five merges from `e97970e` (PR #39) to `21b7901` (4.4). PR #41's branch had no run at the collection. On 6 Dec the merge of PR #31 ran on `develop` (47642799919, `30dadcd`), and both jobs passed.
 
-<!-- TODO(M3 final): re-collect on submission day (same command, same split), here, in the CI tile at the top and in qa/scm-evidence.md; the main run for m3-baseline -->
+Final collection (6 Dec, after PR #31 merged; same command and split, `qa/scm-evidence.md` section 3.2): 236 runs, 226 passed, 10 failed. Since `m2-baseline`: 136 runs (77 push, 56 pull request, 3 by hand), 129 passed. The only failure after the table above is 47531821467 at `c300447`; the final `develop` run, 47642799919 at `30dadcd`, passed both jobs. <!-- TODO(M3 final): the main run of the m3-baseline merge -->
 
 The gate was shown to fail before it was trusted (CAPA-012): at a threshold of 0.99 the build fails with "branches covered ratio is 0.87"; at 0.60 it passes.
 
