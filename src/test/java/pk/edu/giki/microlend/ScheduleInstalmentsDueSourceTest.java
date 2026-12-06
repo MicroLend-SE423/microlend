@@ -167,4 +167,19 @@ class ScheduleInstalmentsDueSourceTest {
         entries.add(LedgerEntry.reversalOf(partialPrincipal, "bounced", at.plusSeconds(60)));
         assertEquals(money("3000.00"), withLedger.owing(LOAN, DUE_2).get(0).principal());
     }
+
+    @Test
+    void advanceCreditCoversNextInstalmentWhenItFallsDue() {
+        final List<LedgerEntry> entries = new ArrayList<>();
+        final ScheduleInstalmentsDueSource source =
+            new ScheduleInstalmentsDueSource(schedules, id -> List.copyOf(entries));
+        final Instant at = Instant.parse("2027-03-10T12:00:00Z");
+
+        // Pay instalment 1 in full plus an overpayment equal to instalment 2 (3080.00).
+        entries.add(LedgerEntry.credit(LOAN, EntryType.INTEREST_REPAYMENT, money("120.00"), at));
+        entries.add(LedgerEntry.credit(LOAN, EntryType.PRINCIPAL_REPAYMENT, money("3000.00"), at));
+        entries.add(LedgerEntry.credit(LOAN, EntryType.ADVANCE_CREDIT, money("3080.00"), at));
+
+        assertEquals(List.of(), source.owing(LOAN, DUE_2));
+    }
 }
