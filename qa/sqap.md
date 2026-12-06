@@ -2,7 +2,7 @@
 
 **Milestone:** M3 (Week 13). Final version of the plan outlined at M1 (`docs/M1-SE431-Quality-Requirements-RTM-SQAP.md` section 3).
 **SE431 M3 lead for this plan:** Tughral Hussain, who reviews and defends it (4.1). **Document lead and integrator:** Muhammad Ibrahim, who drafts and signs off the M3 set (decision D-06, `docs/planning/team-decisions.md`).
-**Version:** 1.0, drafted 2026-12-03 against `develop` before the M3 code freeze; final values filled in on 6 Dec 2026 from the records of the final build, `develop` at `30dadcd` (the merge of PR #31, the last M3 code merge; CI run 47642799919). <!-- TODO(M3 final): the m3-baseline commit -->
+**Version:** 1.0, drafted 2026-12-03 against `develop` before the M3 code freeze; final values filled in on 6 Dec 2026 from the records of the final build, `develop` at `30dadcd` (the merge of PR #31, the last M3 code merge; CI run 47642799919).. `m3-baseline` is the merge commit of the final `develop` -> `main` pull request of 6 Dec 2026; a tag cannot name its own commit in its own files, so `git rev-list -n 1 m3-baseline` gives it.
 
 ## 1. Purpose and scope
 
@@ -147,7 +147,7 @@ The risk is financial, not safety-related: a wrong figure does not crash, it flo
 
 ### 4.5 Effort, resources and schedule
 
-M1 estimated about 63 student-days: 39 of construction and 24 of SQA. The repository holds no time log by activity, and `qa/gqm.md` does not measure effort either (section 7: no effort log was kept), so actual effort is not claimed. <!-- TODO(M3 final): actual effort, only if the team has a record of hours -->
+M1 estimated about 63 student-days: 39 of construction and 24 of SQA. The repository holds no time log by activity, and `qa/gqm.md` does not measure effort either (section 7: no effort log was kept), so actual effort is not claimed.
 
 Milestones: M1 (Week 6, `m1-baseline` 10 Oct 2026); M2 (Week 10, submitted 22 Nov 2026 after an extension, `m2-baseline`); M3 (Week 13): code freeze Sat 5 Dec 2026 18:00 PKT; `m3-baseline` tagged and submitted by Sun 6 Dec 23:59 PKT (10.3). M3 is planned in `docs/planning/m3-plan.md` (PR #16): each owner builds their own modules against interface contracts C-1 to C-4, issues #17 (Tughral Hussain) and #18 (Hassan Khalid) hold each member's checklist, and work not merged by the freeze is reported as an open defect with its owner.
 
@@ -197,9 +197,9 @@ Results go into `qa/test-execution-report.md` and `qa/final-audit.md`; a criteri
 
 <!-- TODO(M3 final): the gate verdict on criterion 3 and the overall result, from the final audit's lead (Hassan Khalid) -->
 
-**5.1.4 Evaluate product life-cycle support.** At each baseline: `README.md` build steps work from a clean clone with JDK 21; schema upgrades are tested (`SchemaVersion2Test`; `SchemaVersion3Test` at M3); SE423 class views match the code and the RTM design-element column; PDFs are rebuilt. A mismatch is a Documentation defect. At M3: schema upgrades are tested from version 1 to version 6 (`SchemaVersion2Test` to `SchemaVersion6Test`); `README.md` was brought to M3 in `dee32b5`. On 6 Dec two documentation mismatches were found: the test designs named a test that PR #31 replaced, corrected in `2597cb7` with no defect logged (`qa/test-execution-report.md` section 7); and three facts in this plan and the risk register disagreed with their sources (DEF-055). <!-- TODO(M3 final): the clean-clone build, the class-view check and the PDF rebuild at the m3-baseline commit -->
+**5.1.4 Evaluate product life-cycle support.** At each baseline: `README.md` build steps work from a clean clone with JDK 21; schema upgrades are tested (`SchemaVersion2Test`; `SchemaVersion3Test` at M3); SE423 class views match the code and the RTM design-element column; PDFs are rebuilt. A mismatch is a Documentation defect. At M3: schema upgrades are tested from version 1 to version 6 (`SchemaVersion2Test` to `SchemaVersion6Test`); `README.md` was brought to M3 in `dee32b5`. On 6 Dec two documentation mismatches were found: the test designs named a test that PR #31 replaced, corrected in `2597cb7` with no defect logged (`qa/test-execution-report.md` section 7); and three facts in this plan and the risk register disagreed with their sources (DEF-055). At M3 the build ran from a fresh checkout in CI on every push (final run 47642799919) and as a clean local build of the final code; the PDFs were rebuilt from the final sources on 6 Dec; the SE423 class names were checked against the RTM design-element column on 5 Dec (`8e9572e`).
 
-**5.1.5 Measure products.** From the final build, interpreted in `qa/gqm.md`: tests, coverage, money-path decision coverage, complexity per method, PMD findings, defects by module, severity and source, mutation score. At `m2-baseline`: 492 tests, 0 failures; 95.4% line, 87.7% branch coverage; mean complexity 1.81, highest 12; 122 PMD findings triaged; 30 defects, 12 Major. On the final build (the code of `30dadcd`, `qa/gqm.md` section 5): 609 tests, 0 failures; 95.7% line, 87.5% branch coverage; money-path decision coverage 18 of 18 and 10 of 10; mean complexity 1.79, highest 12, over 497 methods; 128 PMD findings triaged; 55 defects, 21 Major; 868 mutants, 91.8% detected, test strength 95.3%. <!-- TODO(M3 final): confirm that the m3-baseline commit holds the code of `30dadcd` -->
+**5.1.5 Measure products.** From the final build, interpreted in `qa/gqm.md`: tests, coverage, money-path decision coverage, complexity per method, PMD findings, defects by module, severity and source, mutation score. At `m2-baseline`: 492 tests, 0 failures; 95.4% line, 87.7% branch coverage; mean complexity 1.81, highest 12; 122 PMD findings triaged; 30 defects, 12 Major. On the final build (the code of `30dadcd`, `qa/gqm.md` section 5): 609 tests, 0 failures; 95.7% line, 87.5% branch coverage; money-path decision coverage 18 of 18 and 10 of 10; mean complexity 1.79, highest 12, over 497 methods; 128 PMD findings triaged; 55 defects, 21 Major; 868 mutants, 91.8% detected, test strength 95.3%. No production or test code merged into `develop` after `30dadcd` except, if merged, PR #42's two Javadoc comments, so `m3-baseline` holds that code.
 
 ### 5.2 Process assurance
 
@@ -301,7 +301,7 @@ The repository `github.com/MicroLend-SE423/microlend` is the single store. Any r
 | Review | Closest IEEE 1028 type | When | Record | Status |
 |---|---|---|---|---|
 | Pull-request review by a non-author | Technical review, one reviewer | Every PR into `develop` or `main` | PR page; findings as DEF rows (DEF-009 to DEF-016, PR #8; DEF-024 to DEF-028, PRs #11 and #12) | 6 of 6 conforming at M2; at M3 every merged PR (#16 to #41) had a non-author approval (4.1) |
-| Independent code review | Technical review | Once at M2; again before M3 (`qa/vv-plan.md` section 4) | DEF-018 to DEF-023 | Held at M2. At M3 the log records a review of the M3 work (Muhammad Ibrahim, 3 Dec, DEF-040 to DEF-049), not an independent review <!-- TODO(M3 final): say whether a second independent review was held --> |
+| Independent code review | Technical review | Once at M2; again before M3 (`qa/vv-plan.md` section 4) | DEF-018 to DEF-023 | Held at M2. At M3 the log records a review of the M3 work (Muhammad Ibrahim, 3 Dec, DEF-040 to DEF-049), not an independent review; no second independent review is recorded |
 | Fagan inspection | Inspection | When an external inspector is assigned | `qa/inspections/` | Not held (8.2) |
 | Static-analysis triage | Analysis feeding reviews | Each milestone | `qa/static-analysis-report.md` | 122 findings triaged at M2; 128 at the final build |
 | Milestone review and risk re-assessment | Management review | Before each submission | Risk register change log | 7 Oct; 14, 21, 22 Nov; 3, 6 Dec |
@@ -378,7 +378,7 @@ All configuration items (source, tests, build and tool configuration, CI workflo
 |---|---|---|
 | `m1-baseline` | `10688c2`, merge of PR #4 | 10 Oct 2026 |
 | `m2-baseline` | `e8a80c2`, merge of PR #15 | 22 Nov 2026 |
-| `m3-baseline` | <!-- TODO(M3 final): commit --> | 6 Dec 2026 |
+| `m3-baseline` | the merge commit of the final `develop` -> `main` PR (`git rev-list -n 1 m3-baseline`) | 6 Dec 2026 |
 
 Each is an annotated tag on the merge of the `develop`-to-`main` pull request that carries the milestone's documents.
 
@@ -391,7 +391,7 @@ Each is an annotated tag on the merge of the `develop`-to-`main` pull request th
 
 ### 10.5 Status accounting and controlled exceptions
 
-`qa/scm-evidence.md` is re-collected from the GitHub API and Git each milestone, with the commands that reproduce it; departures are logged as SCM-nn. History is never rewritten on `main`, and on `develop` only with the team lead's approval. One exception: on 21 Nov 2026 the ruleset was switched off, `develop` force-pushed once after a message-only rewrite (each tree verified identical), and the ruleset switched back on at 22:27 PKT (SCM-04). The re-authoring of PRs #11 to #13 to their real author is SCM-05. M3: re-collected on 5 Dec (01:54 PKT, `develop` at `c366a67`) and finally on 6 Dec (about 16:50 PKT, `develop` at `30dadcd`). It records 21 M3 merges into `develop` and none into `main`, each with a non-author approval of the merged head and a passing `build` check on it; 226 of 236 CI runs passed; no force push and no ruleset change since 21 Nov. New nonconformances: SCM-06 (no required status check, AUD-02), SCM-07 (PR #27 merged before Hassan Khalid answered a question put to him on it), SCM-08 (six M3 PRs merged by their author after the approval) and SCM-09 (PR #31 merged after the merge deadline); SCM-02 is still open. <!-- TODO(M3 final): the re-collection at the m3-baseline tag: its commit and the main CI run on it -->
+`qa/scm-evidence.md` is re-collected from the GitHub API and Git each milestone, with the commands that reproduce it; departures are logged as SCM-nn. History is never rewritten on `main`, and on `develop` only with the team lead's approval. One exception: on 21 Nov 2026 the ruleset was switched off, `develop` force-pushed once after a message-only rewrite (each tree verified identical), and the ruleset switched back on at 22:27 PKT (SCM-04). The re-authoring of PRs #11 to #13 to their real author is SCM-05. M3: re-collected on 5 Dec (01:54 PKT, `develop` at `c366a67`) and finally on 6 Dec (about 16:50 PKT, `develop` at `30dadcd`). It records 21 M3 merges into `develop` and none into `main`, each with a non-author approval of the merged head and a passing `build` check on it; 226 of 236 CI runs passed; no force push and no ruleset change since 21 Nov. New nonconformances: SCM-06 (no required status check, AUD-02), SCM-07 (PR #27 merged before Hassan Khalid answered a question put to him on it), SCM-08 (six M3 PRs merged by their author after the approval) and SCM-09 (PR #31 merged after the merge deadline); SCM-02 is still open. The final collection is that of 6 Dec at `develop` `30dadcd`; it was not repeated at the tag, whose `main` CI run is listed by `gh run list --branch main`.
 
 ## 11. Cost of quality
 
@@ -399,12 +399,12 @@ M1 estimated 162 student-hours (M1 SE431 section 4). With no time log, actual ho
 
 | Category | M1 estimate (h) | What was done | Actual (h) |
 |---|---|---|---|
-| Prevention | 29 | Rules frozen, thresholds confirmed; C-01 gate from the first build; ruleset re-applied (CAPA-001); D-01 to D-06; contracts C-1 to C-4; 3 of 30 golden schedules, written with the code rather than before it | <!-- TODO(M3 final): hours, only if the team has a record of them --> |
-| Appraisal | 98 | 492 tests at M2; six reviewed PRs and an independent review; six PMD runs; two SCM collections; inspection package (meeting not held, 12 planned hours unspent); mutation testing | <!-- TODO(M3 final): hours, only if the team has a record of them --> |
-| Internal failure | 25 | Rework before a baseline: 10 defects fixed at M2 (DEF-001 to DEF-003, DEF-009, DEF-010, DEF-012, DEF-018 to DEF-021); SCM-04, SCM-05 | <!-- TODO(M3 final): hours, only if the team has a record of them --> |
-| External failure | 10 | Escaped a baseline: unreviewed M1-period merges (DEF-006); the coverage gate that never ran (DEF-008, DEF-031) | <!-- TODO(M3 final): add grader findings, if any --> |
+| Prevention | 29 | Rules frozen, thresholds confirmed; C-01 gate from the first build; ruleset re-applied (CAPA-001); D-01 to D-06; contracts C-1 to C-4; 3 of 30 golden schedules, written with the code rather than before it | not recorded |
+| Appraisal | 98 | 492 tests at M2; six reviewed PRs and an independent review; six PMD runs; two SCM collections; inspection package (meeting not held, 12 planned hours unspent); mutation testing | not recorded |
+| Internal failure | 25 | Rework before a baseline: 10 defects fixed at M2 (DEF-001 to DEF-003, DEF-009, DEF-010, DEF-012, DEF-018 to DEF-021); SCM-04, SCM-05 | not recorded |
+| External failure | 10 | Escaped a baseline: unreviewed M1-period merges (DEF-006); the coverage gate that never ran (DEF-008, DEF-031) | no grader finding is recorded in the repository |
 
-The M1 predictions, checked: (1) *appraisal dominates*: untestable without hours, which `qa/gqm.md` does not have either (section 7) <!-- TODO(M3 final): verdict, only if the team has a record of hours -->; (2) *rising internal failure is a good sign*: M2 logged 30 defects, all found by the team's own reviews, static analysis and SCM review, and the external failures so far are process defects that escaped M1 <!-- TODO(M3 final): grader findings at M2 and M3 -->; (3) *prevention is cheapest*: partly missed, as the golden schedules came with the code; schedule defects DEF-026 and DEF-027 were caught in review before loan creation made them reachable, so their fixes stay in `products`.
+The M1 predictions, checked: (1) *appraisal dominates*: untestable without hours, which `qa/gqm.md` does not have either (section 7); (2) *rising internal failure is a good sign*: M2 logged 30 defects, all found by the team's own reviews, static analysis and SCM review, and the external failures so far are process defects that escaped M1; no grader finding is recorded in the repository; (3) *prevention is cheapest*: partly missed, as the golden schedules came with the code; schedule defects DEF-026 and DEF-027 were caught in review before loan creation made them reachable, so their fixes stay in `products`.
 
 ## 12. Plan history and deviations from the M1 outline
 
@@ -413,7 +413,7 @@ The M1 predictions, checked: (1) *appraisal dominates*: untestable without hours
 | 0.1 | 2026-10-04 | Outline: one line per IEEE 730 Annex C section (M1 SE431 section 3) |
 | 0.2 | 2026-10-07 | Re-checked against the updated three-milestone guidelines |
 | M2 | 2026-11-14 to 22 | Not reissued; its M2 parts written as separate records (V&V plan, inspection process, defect and CAPA register, static-analysis report, test designs, SCM evidence) |
-| 1.0 | 2026-12-03 | This final plan; final values filled in on 2026-12-06 from the records of the final build (`develop` at `30dadcd`), with the DEF-055 corrections <!-- TODO(M3 final): date of the check against the m3-baseline commit --> |
+| 1.0 | 2026-12-03 | This final plan; final values filled in on 2026-12-06 from the records of the final build (`develop` at `30dadcd`), with the DEF-055 corrections |
 
 | M1 plan (section) | What happened | Why | Recorded in |
 |---|---|---|---|

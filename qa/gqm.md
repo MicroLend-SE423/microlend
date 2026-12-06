@@ -1,7 +1,7 @@
 # MicroLend - GQM Measurement Programme
 
 **Milestone:** M3 (Week 13) · **SE431 M3 lead:** Hassan Khalid (rotation fixed in M1 SE423 section 2) · **Drafted by:** Muhammad Ibrahim (document lead, D-06)
-**Status:** plan final; data and interpretation from the collector run of 6 Dec 2026 at `9ccfcaa` (`docs/m3-records`, whose code is `30dadcd`, the last M3 merge into `develop`, PR #31); `m3-baseline` not yet tagged <!-- TODO(M3 final): m3-baseline commit; rerun the collector at the tag (section 8) -->
+**Status:** plan final; data and interpretation from the collector run of 6 Dec 2026 at `9ccfcaa` (`docs/m3-records`, whose code is `30dadcd`, the last M3 merge into `develop`, PR #31); the collector was not re-run at the tag, which carries the same code (`m3-baseline` is the merge commit of the final `develop` -> `main` pull request of 6 Dec 2026; a tag cannot name its own commit in its own files, so `git rev-list -n 1 m3-baseline` gives it)
 **Related records:** `qa/gqm-data.md` (generated data), `qa/tools/gqm_metrics.py` (collector),
 `qa/defect-log.md`, `qa/scm-evidence.md`, `qa/static-analysis-report.md`, `qa/vv-plan.md`,
 `docs/M1-SE431-Quality-Requirements-RTM-SQAP.md` (SQAP sections 5.1.5, 5.2.4 and 6.2)

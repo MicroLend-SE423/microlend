@@ -129,14 +129,14 @@ M3.
 | QR-04 complexity: mean at most 5, none above 15 | Mean 1.79, maximum 12, over 497 methods on the final build (`qa/gqm.md`, M8) | Conforms |
 | Severity scale used consistently (V&V plan section 6, defect log) | Three levels in the V&V plan, two in the defect log | Observation (AUD-06) |
 | AI usage recorded per milestone (5.2.3) | `qa/m1-`, `m2-` and `m3-ai-usage-log.md` | Conforms |
-| Baseline tag on `main` at each milestone (10.3) | `m1-baseline`, `m2-baseline` <!-- TODO(M3 final): `m3-baseline` --> | Conforms |
+| Baseline tag on `main` at each milestone (10.3) | `m1-baseline`, `m2-baseline`, and `m3-baseline` as the final submission step (the merge commit of the final `develop` -> `main` PR) | Conforms |
 
 ## 6. Findings
 
 | ID | Type | Finding | Action | Owner | Status |
 |---|---|---|---|---|---|
 | AUD-01 | Nonconformity | Fagan inspection INS-01 was never held (no external inspector assigned), so the SQAP's inspection activity and the inspection-rate metric have no data | Reported as not held in every record; code review used instead; no result invented | Muhammad Ibrahim | Retained open: depends on an assignment outside the team |
-| AUD-02 | Nonconformity | The ruleset requires a review but not a passing CI run, although the SCM plan lists CI as a merge gate | Recommended: add the `build` check as a required status check on `main` and `develop`; this needs a repository administrator. On 6 Dec the ruleset is unchanged since 21 Nov and has no required status check <!-- TODO(M3 final): decision --> | Tughral Hussain | Open |
+| AUD-02 | Nonconformity | The ruleset requires a review but not a passing CI run, although the SCM plan lists CI as a merge gate | Recommended: add the `build` check as a required status check on `main` and `develop`; this needs a repository administrator. On 6 Dec the ruleset is unchanged since 21 Nov and has no required status check; no decision was recorded by submission | Tughral Hussain | Open |
 | AUD-03 | Nonconformity (corrected) | `coverageGate` was skipped by Gradle at M1 and M2, so the 60% gate never checked coverage (DEF-031) | Fixed in `543de02`; CAPA-012 | Muhammad Ibrahim | Closed: PR #21 merged (`69c7671`, 3 Dec); the gate runs in `develop` CI (final run 47642799919) |
 | AUD-04 | Nonconformity (retained) | Five green commits change `src/test` (DEF-015, DEF-032); three came after CAPA-008's manual check began | History not rewritten (SCM rules); CI check from `224d913` | Each PR reviewer | Retained open |
 | AUD-05 | Observation | Records disagreed with each other in 14 places. Examples: a requirement with no BR given one in a heading; a golden-schedule count unlike QR-02's; 8 red/green pairs where the history has 19; an approver misnamed; a CAPA dated before its defect | Corrected on 3 Dec (`4585612`, `79b2292`), each by a correction note or change-log row, not by silent edits. The generators in `qa/tools/` now recount the figures that drifted | Muhammad Ibrahim | Corrected |

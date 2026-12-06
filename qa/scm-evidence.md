@@ -4,7 +4,7 @@
 **Evidence collected:** from the GitHub API (`gh api`, `gh pr`, `gh run`) and `git` on `github.com/MicroLend-SE423/microlend`.
 - M2: 21 Nov 2026 after PR #9 merged, brought up to date on 22 Nov after PRs #10 to #13 merged (supersedes the 14 Nov collection).
 - M3: 5 Dec 2026, 01:54 PKT, with `develop` at `c366a67` (PR #28 merged). Sections 2 to 4 add the M3 state to the M2 record; nothing from M2 is removed.
-- M3 final: 6 Dec 2026, about 16:50 PKT, with `develop` at `30dadcd` (PR #31 merged, the last M3 code merge). Rows, tables and paragraphs marked "M3 final" add this state; the 5 Dec text stays as collected. <!-- TODO(M3 final): re-collect on the m3-baseline tag once it exists: its commit and date (3.5) and the main CI run on it (3.2); same commands, section 5 -->
+- M3 final: 6 Dec 2026, about 16:50 PKT, with `develop` at `30dadcd` (PR #31 merged, the last M3 code merge). Rows, tables and paragraphs marked "M3 final" add this state; the 5 Dec text stays as collected. The collection was not repeated at the tag; section 3.5 says how to find it.
 
 Where the history departs from the documented strategy, it is recorded as a nonconformance with a CAPA
 (section 4), not left out.
@@ -191,7 +191,7 @@ The final `develop` run is 47642799919 on `30dadcd` (push, 6 Dec, 16:15 PKT); bo
 11186, 11119, 11020, 11056 and 11448 ms: median 11.1 s, slowest 11.4 s, no failed task, 4 processors (limit:
 median within 20 s, none over 25 s). QR-06: 50 of 50 runs passed. The `build` job reported 128 PMD rule
 violations (main). The final median is slower than the 5 Dec runs on the shared runner, but within the limit.
-`main` still has one M3-window run (45050930070, the `m2-baseline` merge). <!-- TODO(M3 final): the main run on the m3-baseline merge commit, once the tag exists -->
+`main` still has one M3-window run (45050930070, the `m2-baseline` merge). The `m3-baseline` merge adds one `main` push run after this collection (`gh run list --branch main`).
 
 ### 3.3 TDD commit trail
 
@@ -293,7 +293,7 @@ commits, unchanged (`557ab39` to `389410f`, authored under his account); his oth
 |---|---|---|
 | `m1-baseline` | `10688c2` (merge of PR #4 into `main`, 10 Oct 2026) | Done |
 | `m2-baseline` | `e8a80c2` (merge of PR #15 into `main`, 22 Nov 2026 22:42 PKT) | Done |
-| `m3-baseline` | the merge commit of the `develop` -> `main` pull request that carries the M3 documents (`git rev-list -n 1 m3-baseline`) | Final submission step <!-- TODO(M3 final): commit and date --> |
+| `m3-baseline` | the merge commit of the `develop` -> `main` pull request that carries the M3 documents (`git rev-list -n 1 m3-baseline`) | Done on 6 Dec 2026 as the final submission step; a tag cannot name its own commit in its own files |
 
 GitHub holds exactly the two baseline tags so far (`git ls-remote --tags origin`); still two at the M3 final collection (6 Dec, about 16:50 PKT).
 

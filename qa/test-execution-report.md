@@ -31,7 +31,7 @@ validation demonstration by the M3 demo (`qa/vv-plan.md` section 4); neither is 
 | Item | Value |
 |---|---|
 | Commit | `b711316` on `docs/m3-records`, as printed in the generated tables. Its code is `develop` at `30dadcd`, the merge of PR #31 (write-off posting, I-07) on 6 Dec 2026 at 16:15 PKT: `git diff 30dadcd b711316` is empty for `src/`, `config/` and `build.gradle` |
-| Tag | `m3-baseline` <!-- TODO(M3 final): confirm with `git rev-list -n 1 m3-baseline` that the tag names this commit --> |
+| Tag | `m3-baseline`, the merge commit of the final `develop` -> `main` PR, whose code is that of `30dadcd` (`git rev-list -n 1 m3-baseline`) |
 | Working tree | Code clean. The generator flags uncommitted changes to tracked files: these are M3 record documents under `qa/` and `docs/`; nothing under `src/`, `config/` or the build scripts |
 | Tests executed | 6 Dec 2026, 11:20:23 to 11:50:17 UTC (first and last JUnit XML timestamps). The `build` tests ran at 11:20 by `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest`: BUILD SUCCESSFUL. QR-01 and QR-06 ran at 11:46 to 11:50 by `.\gradlew.bat qrEvidence --rerun`, on the demonstration laptop: QR-01 missed its time limit (section 6) |
 | CI run on the same commit | 47642799919 on `30dadcd` (push, 6 Dec 11:15 UTC): `build` job passed; `qr-evidence` job passed |
@@ -103,7 +103,7 @@ sections 4 and 7):
 | Zero open critical defects | V&V plan section 4, M3 acceptance | Pending the final audit's reading (lead Hassan Khalid, `qa/final-audit.md`), which decides whether an open Major meets the Critical meaning of V&V plan section 6. The candidate is DEF-053 (Major, open, owner Hassan Khalid), which has money impact: an overpayment's advance credit is never applied, so a prepaid instalment falls overdue, accrues penalty and can lead to a write-off. DEF-048 and DEF-049 (Major) are deferred with an owner and a fix; DEF-052 (Major) is only on unmerged PR #36 | `qa/defect-log.md` |
 | QR-01, QR-03 and QR-06 evidenced | V&V plan section 7 | Met on CI. CI run 47642799919, `qr-evidence` job: QR-01 median 11.1 s, slowest 11.4 s, no failed task (limits 20 s and 25 s); QR-06 passed 50 of 50 runs. On the demonstration laptop QR-01 missed the limit on 6 Dec while other work ran on it; the team lead judged QR-01 on the CI runs (section 6). QR-03: the 14 fault points and `appendAllIsAtomic` pass; its demonstration is part of the M3 demo, so the RTM keeps QR-03 partial | Quality-requirement checks in the generated tables; CI run 47642799919 |
 | All M2 CAPA items closed or justified | V&V plan section 7 | Not met. CAPA-010 (DEF-053 open) and CAPA-011 (DEF-028 and DEF-052, fixes only on unmerged PR #36) are open with their corrective action not done. CAPA-001, CAPA-006 and CAPA-009 are verified and CAPA-007 effective; CAPA-002 to CAPA-005 and CAPA-008 stay open for the M3 final audit: what remains in them is deferred work with an owner (DEF-004, DEF-005, DEF-015, DEF-029, DEF-030, DEF-032, DEF-048, DEF-049), and CAPA-005's defects are all fixed | `qa/defect-log.md`, CAPA section |
-| `m3-baseline` tag on `main` | V&V plan section 7 | Final submission step <!-- TODO(M3 final): Met once the tag exists; confirm with git rev-list -n 1 m3-baseline --> | `git rev-list -n 1 m3-baseline` |
+| `m3-baseline` tag on `main` | V&V plan section 7 | Met as the final submission step (6 Dec) | `git rev-list -n 1 m3-baseline` |
 
 ## 6. Results
 

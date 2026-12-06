@@ -1,7 +1,7 @@
 # Milestone 3 - SE431 Software Quality Assurance
 
 **Companion document:** `docs/M3-SE423-Final-System.md` (construction report for the same build).
-**Build verified:** `develop` at `30dadcd` (6 Dec 2026, the merge of PR #31), CI run 47642799919, both jobs passed; merged into `main` and tagged `m3-baseline` <!-- TODO(M3 final): m3-baseline commit and the CI run on main -->
+**Build verified:** `develop` at `30dadcd` (6 Dec 2026, the merge of PR #31), CI run 47642799919, both jobs passed; merged into `main` and tagged `m3-baseline` (the merge commit of the final `develop` -> `main` pull request; `git rev-list -n 1 m3-baseline`)
 **Leads (rotation fixed in the M1 SE423 document, section 2):** Tughral Hussain, final SQAP and risk register; Muhammad Ibrahim, test execution report and RTM, and document lead (D-06); Hassan Khalid, GQM programme and final audit with CAPA closure.
 **Repository:** github.com/MicroLend-SE423/microlend. Every artifact below is a file in `qa/`, and `docs/build-pdf.mjs` builds this PDF from those files, so the submitted text and the repository cannot drift apart.
 
@@ -41,7 +41,7 @@ programme for that build:
 | Automated tests | 609 in `./gradlew build`, 0 failures (`develop` at `30dadcd`; CI run 47642799919); the QR-01 test and the 50 QR-06 runs in the separate `qr-evidence` job | 3 |
 | Line / branch / method coverage | 95.7% / 87.5% / 98.2% (JaCoCo at `30dadcd`; 60% branch gate enforced in CI since PR #21; it never ran before, DEF-031) | 3 |
 | Mutation testing (PIT) | At `30dadcd`: 868 mutants, 797 killed (792, and 5 timed out; 92%), 39 survived, 32 with no coverage, test strength 95% (at `c366a67`: 803 mutants, 92%; M2 baseline `4f8c364`: 701 mutants, 92%) | 3, 4 |
-| Designed test cases executed | <!-- TODO(M3 final): black-box, basis paths, QR checks --> | 3 |
+| Designed test cases executed | 230 automated designed cases executed: 175 black-box cases and 50 basis paths, all passed, and 5 QR checks, of which QR-01 failed in a local run on the busy demonstration laptop and passes in CI; 19 designed cases not automated (11 black-box, of which 6 are the unmerged portfolio report, and 8 basis paths) | 3 |
 | QR-01, end of day over 10,000 loans | **Met.** Final `develop` run 47642799919 (`30dadcd`): median 11.1 s, slowest 11.4 s, no failed task (limits 20 s and 25 s). It failed in four `develop` runs before PR #39 indexed `ledger_entry` by loan (DEF-051): at `90d9a6a`, twice at `c366a67`, and at `c300447` (median 28.9 s, run 47531821467). The six runs since PR #39 all passed, with medians from 5.2 s to 11.1 s on the shared runner. On the demonstration laptop, busy with other work on 6 Dec, two local runs missed the limit (medians 55.7 s and 38.8 s); the PR #23 code took 45.5 s there that day against 19.3 s on 3 Dec, so the load, not the code, explains it. QR-01 is judged on CI and re-run on the idle laptop before the demonstration | 3 |
 | QR-06, concurrent teller and end of day | **Met.** 50 of 50 runs with no lost posting, no double accrual and a balanced ledger, in the `qr-evidence` job of all 11 `develop` runs since PR #23 merged (47279251899 to 47642799919) | 3 |
 | Defects / CAPA | 55 defects (21 Major, 34 Minor): 37 fixed or verified (23 verified), 3 fixed in part, 7 deferred with a reason, 8 open (DEF-028's fix is only on unmerged PR #36), counted at 16:40 on 6 Dec; DEF-055 was corrected after that count (`qa/defect-log.md`). 25 of the 55 were found at M3. 13 CAPAs: 6 verified or effective, 7 open | 6, 7 |
