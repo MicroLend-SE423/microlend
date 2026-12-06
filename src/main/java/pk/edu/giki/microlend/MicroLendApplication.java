@@ -8,7 +8,12 @@ import java.nio.file.Path;
 import pk.edu.giki.microlend.ledger.importing.ImportReport;
 import pk.edu.giki.microlend.persistence.DemoData;
 import pk.edu.giki.microlend.persistence.SqliteDatabase;
+import pk.edu.giki.microlend.web.HttpMethod;
 import pk.edu.giki.microlend.web.OperatorContext;
+import pk.edu.giki.microlend.web.PortfolioFormPage;
+import pk.edu.giki.microlend.web.PortfolioPage;
+import pk.edu.giki.microlend.web.StatementFormPage;
+import pk.edu.giki.microlend.web.StatementPage;
 import pk.edu.giki.microlend.web.TellerWebServer;
 
 /**
@@ -59,6 +64,10 @@ public final class MicroLendApplication {
         }
         final TellerWebServer server = new TellerWebServer(root.tellerPoster(),
             root.endOfDayEngine()::run, operator, PORT);
+        server.route(HttpMethod.GET, "/statement", new StatementFormPage())
+            .route(HttpMethod.POST, "/statement", new StatementPage(root.statementRenderer()))
+            .route(HttpMethod.GET, "/portfolio", new PortfolioFormPage())
+            .route(HttpMethod.POST, "/portfolio", new PortfolioPage(root.portfolioReporter()));
         server.start();
         System.out.println("MicroLend teller interface: " + server.baseUrl()
             + "  (local only; stop with Ctrl+C)");

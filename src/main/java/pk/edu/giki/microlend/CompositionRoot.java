@@ -36,10 +36,13 @@ import pk.edu.giki.microlend.persistence.SqliteLedgerRepository;
 import pk.edu.giki.microlend.persistence.SqliteLoanBook;
 import pk.edu.giki.microlend.persistence.SqliteLoanRepository;
 import pk.edu.giki.microlend.persistence.SqlitePaymentReferences;
+import pk.edu.giki.microlend.persistence.SqlitePortfolioReader;
 import pk.edu.giki.microlend.persistence.SqliteProductCatalogue;
 import pk.edu.giki.microlend.persistence.SqliteScheduleRepository;
 import pk.edu.giki.microlend.products.ProductCatalogue;
 import pk.edu.giki.microlend.products.ScheduleRepository;
+import pk.edu.giki.microlend.reporting.PortfolioReporter;
+import pk.edu.giki.microlend.reporting.StatementRenderer;
 
 /**
  * The one place that calls {@code new} on infrastructure and assembles the
@@ -73,6 +76,8 @@ public final class CompositionRoot {
     private final RepaymentPoster tellerPoster;
     private final EndOfDayEngine endOfDayEngine;
     private final LoanOriginationService originationService;
+    private final StatementRenderer statementRenderer;
+    private final PortfolioReporter portfolioReporter;
 
     /**
      * Wires both chains and the end-of-day engine.
@@ -88,10 +93,11 @@ public final class CompositionRoot {
                            final InstalmentsDueSource instalments,
                            final EarlySettlementRebate rebates, final Supplier<String> operator) {
         final LockRegistry locks = new LockRegistry();
+        final SqliteLedgerRepository ledger = new SqliteLedgerRepository(database);
         final RepaymentPoster core = new LockingPoster(new CoreRepaymentPoster(
             new RepaymentAllocator(), new SettlementPolicy(rebates),
             new SqliteLoanRepository(database), instalments,
-            new SqliteLedgerRepository(database), clock), locks);
+            ledger, clock), locks);
         this.endOfDayEngine = new EndOfDayEngine(new SqliteDailyResultStore(database),
             instalments, locks, clock);
         this.importPoster = new IdempotencyGuardPoster(
@@ -104,6 +110,9 @@ public final class CompositionRoot {
             new SqliteBorrowerHistory(database), new SqliteLoanBook(database, clock),
             () -> LoanId.of("LN-" + UUID.randomUUID().toString().substring(0, LOAN_ID_LENGTH)
                 .toUpperCase(Locale.ROOT)));
+        this.statementRenderer = new StatementRenderer(ledger, clock.getZone());
+        this.portfolioReporter = new PortfolioReporter(new SqlitePortfolioReader(database),
+            ledger, clock.getZone());
     }
 
     /**
@@ -167,6 +176,24 @@ public final class CompositionRoot {
      */
     public LoanOriginationService originationService() {
         return originationService;
+    }
+
+    /**
+     * Returns the customer statement renderer (FR-28, BR-35).
+     *
+     * @return the statement renderer
+     */
+    public StatementRenderer statementRenderer() {
+        return statementRenderer;
+    }
+
+    /**
+     * Returns the portfolio reporter (FR-29, FR-30, BR-36 to BR-39).
+     *
+     * @return the portfolio reporter
+     */
+    public PortfolioReporter portfolioReporter() {
+        return portfolioReporter;
     }
 
     /**

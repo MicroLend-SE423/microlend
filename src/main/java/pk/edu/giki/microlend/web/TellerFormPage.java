@@ -12,6 +12,8 @@ final class TellerFormPage implements PageHandler {
                 + Html.field("Business date (YYYY-MM-DD)", RepaymentPage.BUSINESS_DATE, "date")
                 + Html.field("Operator", RepaymentPage.OPERATOR, "text")
                 + "<button type=\"submit\">Post cash payment</button></form>"
-                + "<p><a href=\"/end-of-day\">End of day</a></p>"));
+                + "<p><a href=\"/end-of-day\">End of day</a>"
+                + " | <a href=\"/statement\">Customer statement</a>"
+                + " | <a href=\"/portfolio\">Portfolio report</a></p>"));
     }
 }
