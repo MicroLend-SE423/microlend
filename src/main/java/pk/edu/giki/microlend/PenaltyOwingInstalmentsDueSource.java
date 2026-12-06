@@ -23,10 +23,11 @@ import pk.edu.giki.microlend.ledger.LedgerReader;
  * meets it first. The unpaid amount is read from the ledger: penalty accruals less penalty
  * repayments, each net of its reversals (BR-24).</p>
  *
- * <p>When the wrapped source lists nothing, the penalty is not offered. Today that cannot
- * strand a penalty: the source lists every instalment that has fallen due (D-02), and penalty
- * accrues only after one has. A source that drops paid instalments (T-01) would need a place
- * for penalty accrued after the last one was paid.</p>
+ * <p>When the wrapped source lists nothing, the penalty is not offered. Since paid-to-date
+ * (DEF-024, T-01) the source drops instalments that are paid in full, so this happens only
+ * when nothing that has fallen due is still owed. The waterfall pays penalty first (BR-18), so
+ * interest and principal are cleared only after the penalty owed at that time; penalty accrues
+ * only on an instalment still owed, so none is left without an instalment to carry it.</p>
  */
 public final class PenaltyOwingInstalmentsDueSource implements InstalmentsDueSource {
 
