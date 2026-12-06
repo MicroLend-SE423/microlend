@@ -211,4 +211,23 @@ class PortfolioReporterTest {
         assertThrows(InvalidStatementRangeException.class,
             () -> reporter.reportAsAt(AS_AT.plusDays(1), AS_AT));
     }
+
+    @Test
+    @DisplayName("DEF-054: collection efficiency excludes penalty repayments")
+    void collectionEfficiencyExcludesPenaltyRepayments() {
+        addLoan("LN-1", LocalDate.of(2027, 3, 1), "10000.00",
+            List.of(new Instalment(1, LocalDate.of(2027, 4, 1), money("100.00"), money("20.00"))));
+        ledger.put(LoanId.of("LN-1"), List.of(
+            LedgerEntry.credit(LoanId.of("LN-1"), EntryType.PRINCIPAL_REPAYMENT,
+                money("100.00"), LocalDate.of(2027, 4, 5).atTime(12, 0).toInstant(ZoneOffset.UTC)),
+            LedgerEntry.credit(LoanId.of("LN-1"), EntryType.INTEREST_REPAYMENT,
+                money("20.00"), LocalDate.of(2027, 4, 5).atTime(12, 0).toInstant(ZoneOffset.UTC)),
+            LedgerEntry.credit(LoanId.of("LN-1"), EntryType.PENALTY_REPAYMENT,
+                money("50.00"), LocalDate.of(2027, 4, 5).atTime(12, 0).toInstant(ZoneOffset.UTC))));
+
+        final PortfolioReport report = reporter.reportAsAt(AS_AT);
+
+        assertEquals(money("120.00"), report.amountCollected());
+        assertEquals(new BigDecimal("100.00"), report.collectionEfficiencyPercent());
+    }
 }
