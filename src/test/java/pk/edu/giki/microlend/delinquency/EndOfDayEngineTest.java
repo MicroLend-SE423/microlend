@@ -11,6 +11,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
@@ -22,6 +23,8 @@ import pk.edu.giki.microlend.ledger.EntryType;
 import pk.edu.giki.microlend.ledger.InstalmentDue;
 import pk.edu.giki.microlend.ledger.InstalmentsDueSource;
 import pk.edu.giki.microlend.ledger.LedgerEntry;
+import pk.edu.giki.microlend.ledger.LoanAccount;
+import pk.edu.giki.microlend.ledger.LoanStatus;
 
 /**
  * Tests for {@link EndOfDayEngine} (M1 section 3.6; BR-27 to BR-34; FR-21, FR-26, FR-27;
@@ -223,11 +226,33 @@ class EndOfDayEngineTest {
     }
 
     @Test
-    @DisplayName("TC-DEL-05.3 (partial): a loan more than 180 days past due is listed for write-off;"
-        + " posting the write-off is M3")
-    void writeOffDueIsReported() {
+    @DisplayName("TC-DEL-05.3 (BR-32, FR-25): a loan 181 days past due is written off on the business"
+        + " date, and its principal moves to the write-off account in one balanced pair")
+    void writesOffALoanMoreThan180DaysPastDue() {
         final InMemoryDailyResultStore store = new InMemoryDailyResultStore(loans(1), locks);
+        final LoanId loan = LoanId.of("LN-1");
         final EodReport report = engine(store, overdueBy(181)).run(TODAY);
-        assertEquals(List.of(LoanId.of("LN-1")), report.writeOffsDue());
+
+        assertEquals(List.of(loan), report.writeOffsDue());
+        final LoanAccount account = store.writtenOff(loan).orElseThrow();
+        assertEquals(LoanStatus.WRITTEN_OFF, account.status());
+        assertEquals(Optional.of(TODAY), account.closedOn());
+        final List<LedgerEntry> lines = store.ledger();
+        assertTrue(lines.contains(LedgerEntry.debit(loan, EntryType.WRITE_OFF,
+            InMemoryDailyResultStore.OUTSTANDING, CLOCK.instant())));
+        assertTrue(lines.contains(LedgerEntry.credit(loan, EntryType.PRINCIPAL_WRITTEN_OFF,
+            InMemoryDailyResultStore.OUTSTANDING, CLOCK.instant())));
+        assertEquals(total(lines, true), total(lines, false));
+    }
+
+    @Test
+    @DisplayName("TC-DEL-05.3: at exactly 180 days past due the loan is not written off")
+    void notWrittenOffAtExactly180Days() {
+        final InMemoryDailyResultStore store = new InMemoryDailyResultStore(loans(1), locks);
+        final EodReport report = engine(store, overdueBy(180)).run(TODAY);
+
+        assertEquals(List.of(), report.writeOffsDue());
+        assertEquals(Optional.empty(), store.writtenOff(LoanId.of("LN-1")));
+        assertTrue(store.ledger().stream().noneMatch(line -> line.type() == EntryType.WRITE_OFF));
     }
 }
