@@ -2,7 +2,7 @@
 
 **Deliverable:** SE431 M2, "White-box test design"; at M3 the basis paths are executed against the final build in `qa/test-execution-report.md` · **Document lead:** Muhammad Ibrahim (M2 Team Lead; M3 document lead, D-06)
 **Code baseline:** sections 2 to 5 drawn on `feature/ledger-entry` at `701c161` (14 Nov 2026: ledger queue L-01 to L-19 plus the two static-analysis fixes); sections 6 and 7 on `feature/delinquency-origination-import` at `7784a6a` (21 Nov 2026). All six methods were re-checked at code head `4067d2f` on 21 Nov: source, JaCoCo complexity and branch coverage unchanged.
-**M3:** sections 9 and 10 (two methods added) drawn on `develop` at `c366a67` (5 Dec 2026); the six M2 methods re-checked there, with a mutation check of their tests (section 11). <!-- TODO(M3 final): re-check sections 2 to 11 on the frozen build; open PRs #29 (CoreRepaymentPoster.post) and #31 (EndOfDayEngine) change two of these methods -->
+**M3:** sections 9 and 10 (two methods added) drawn on `develop` at `c366a67` (5 Dec 2026); the six M2 methods re-checked there, with a mutation check of their tests (section 11). All eight methods re-checked on the final build, `develop` at `30dadcd` (6 Dec 2026): PR #29 changed only the Javadoc of `CoreRepaymentPoster`, and PR #31 changed `EndOfDayEngine.process`, not `collect`; complexity, branch coverage and mutation results are unchanged (section 11.1).
 **Tools:** CFGs drawn by hand from the source; complexity cross-checked with JaCoCo 0.8 (0.8.12 at M3; `build/reports/jacoco/test/jacocoTestReport.xml`, `COMPLEXITY` counter) and PMD 7.7.0 (`CyclomaticComplexity` rule). M3 adds PIT mutation testing (Gradle plugin `info.solidsoft.pitest` 1.15.0; `build/reports/pitest/mutations.xml`).
 
 ## 1. Method
@@ -586,7 +586,9 @@ Measured on `develop` at `c366a67` (5 Dec 2026, PRs #16 to #37 merged) in a clea
 | `DelinquencyClassifier.classify` | unchanged | 6 -> 6; 10 / 10 | 14 of 14 | Every BR-30 boundary is pinned |
 | `EndOfDayEngine.collect` | unchanged | 5 -> 5; 8 / 8 | 6 of 7 | The uncovered mutant (line 148, the re-interrupt) is on BP-4, still not automated |
 
-Across the eight methods and the PR #30 helpers PIT made 78 mutants: 72 killed, 5 survived (3 equivalent or explained by the design, 2 test gaps in `restore`), 1 not covered. For the whole build: 803 mutants, 740 killed (92%, counting the 5 that timed out, as PIT does), 37 survived, 26 not covered; test strength 95%; line coverage of the mutated classes 1,850 / 1,939 (95%). Earlier runs: `4f8c364` 701 mutants, 92% killed; `8454eb3` 783 mutants, 91.3% killed. <!-- TODO(M3 final): PIT on the frozen build -->
+Across the eight methods and the PR #30 helpers PIT made 78 mutants: 72 killed, 5 survived (3 equivalent or explained by the design, 2 test gaps in `restore`), 1 not covered. For the whole build: 803 mutants, 740 killed (92%, counting the 5 that timed out, as PIT does), 37 survived, 26 not covered; test strength 95%; line coverage of the mutated classes 1,850 / 1,939 (95%). Earlier runs: `4f8c364` 701 mutants, 92% killed; `8454eb3` 783 mutants, 91.3% killed.
+
+**Final build (`30dadcd`, 6 Dec).** No source line of the eight methods or the PR #30 helpers changed after `c366a67`. JaCoCo and PIT give the same figures as in the table for every method, and the same 78 mutants with the same outcomes; only line numbers moved, because Javadoc lines were added above them (the `CoreRepaymentPoster.post` survivors are now at lines 77 and 91; the uncovered re-interrupt of `collect` at line 158). `PenaltyOwingInstalmentsDueSource.unpaidPenalty` keeps 13 of 14 branches and 7 of 7 mutants killed, and `ScheduleAssembler.assemble` 12 of 12 branches. For the whole build: 868 mutants, 797 killed (92%, counting the 5 that timed out), 39 survived, 32 not covered; test strength 95%; line coverage of the mutated classes 2,028 / 2,129 (95%).
 
 ### 11.2 Coverage at M3
 
@@ -613,7 +615,26 @@ By package (lines; branches):
 | `web` | 186 / 188 | 39 / 42 |
 | root (`CompositionRoot`, `MicroLendApplication`, the instalment sources and the `products` adapters) | 81 / 102 | 21 / 30 |
 
-<!-- TODO(M3 final): the same tables on the frozen build -->
+Final build: `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest` on `docs/m3-records` at `9ccfcaa` (the code of `develop` at `30dadcd`): 609 tests, 0 failures, 0 skipped; `coverageGate` passed.
+
+| Counter | Covered / total | % |
+|---|---|---|
+| Lines | 2,134 / 2,230 | 95.7 |
+| Branches | 688 / 786 | 87.5 |
+| Methods | 488 / 497 | 98.2 |
+
+| Package | Lines | Branches |
+|---|---|---|
+| `origination` | 237 / 242 | 121 / 146 |
+| `delinquency` | 155 / 159 | 55 / 56 |
+| `ledger` | 468 / 481 | 157 / 180 |
+| `ledger.importing` | 113 / 116 | 35 / 38 |
+| `common` | 72 / 74 | 28 / 30 |
+| `products` | 224 / 233 | 91 / 110 |
+| `reporting` | 65 / 65 | 16 / 16 |
+| `persistence` | 433 / 466 | 99 / 112 |
+| `web` | 245 / 247 | 45 / 48 |
+| root (as above) | 122 / 147 | 41 / 50 |
 
 ### 11.3 Gaps at M3
 
