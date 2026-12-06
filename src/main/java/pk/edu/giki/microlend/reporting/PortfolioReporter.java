@@ -39,11 +39,8 @@ public final class PortfolioReporter {
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal ZERO_PERCENT = BigDecimal.ZERO.setScale(Money.SCALE);
     private static final Set<EntryType> REPAYMENT_TYPES = EnumSet.of(
-        EntryType.PENALTY_REPAYMENT,
-        EntryType.FEE_REPAYMENT,
         EntryType.INTEREST_REPAYMENT,
-        EntryType.PRINCIPAL_REPAYMENT,
-        EntryType.ADVANCE_CREDIT);
+        EntryType.PRINCIPAL_REPAYMENT);
 
     private final PortfolioReader portfolio;
     private final LedgerReader ledger;

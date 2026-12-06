@@ -33,8 +33,6 @@ public final class StatementRenderer {
         EntryType.PRINCIPAL_DISBURSEMENT,
         EntryType.PENALTY_ACCRUAL,
         EntryType.PENALTY_REPAYMENT,
-        EntryType.FEE_REPAYMENT,
-        EntryType.INTEREST_REPAYMENT,
         EntryType.PRINCIPAL_REPAYMENT,
         EntryType.ADVANCE_CREDIT,
         EntryType.REBATE_REFUND_DUE,
