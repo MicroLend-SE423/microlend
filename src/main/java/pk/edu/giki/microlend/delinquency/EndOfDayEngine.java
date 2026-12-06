@@ -21,13 +21,18 @@ import pk.edu.giki.microlend.ledger.EntryType;
 import pk.edu.giki.microlend.ledger.InstalmentDue;
 import pk.edu.giki.microlend.ledger.InstalmentsDueSource;
 import pk.edu.giki.microlend.ledger.LedgerEntry;
+import pk.edu.giki.microlend.ledger.LoanAccount;
+import pk.edu.giki.microlend.ledger.WriteOffPosting;
 
 /**
  * The concurrent end-of-day operation (M1 section 3.6; BR-27 to BR-34). Each run puts one
  * task per active loan on a fixed pool of four threads. For each loan, under that loan's
  * {@link LockRegistry} lock (the same lock the teller posting chain takes), it reads what
  * is owed, computes days past due, classification and the day's penalty, and records the
- * snapshot and the balanced penalty pair in one storage transaction.
+ * snapshot and the balanced penalty pair in one storage transaction. A loan more than 180
+ * days past due is written off in that same transaction (BR-32): its account is closed on
+ * the business date and its principal moves to the write-off account. A written-off loan
+ * is no longer active, so later runs leave it alone.
  *
  * <p>Penalty is accrued from the loan's last recorded run up to this business date, so a
  * date skipped between runs is caught up (BR-27). A loan whose last run is this date or a
@@ -107,14 +112,19 @@ public final class EndOfDayEngine {
             final Classification now = classifier.classify(daysPastDue);
             final Money penalty = penalties.accrue(owing, last.map(DailySnapshot::businessDate)
                 .orElse(PenaltyAccruer.NO_PREVIOUS_RUN), businessDate);
-            if (!store.record(loan, businessDate, daysPastDue, now, accrual(loan, penalty))) {
+            final List<LedgerEntry> lines = new ArrayList<>(accrual(loan, penalty));
+            final Optional<LoanAccount> writtenOff = writeOff.shouldWriteOff(daysPastDue)
+                ? Optional.of(store.account(loan).writeOff(businessDate)) : Optional.empty();
+            writtenOff.ifPresent(account ->
+                lines.addAll(WriteOffPosting.linesFor(account, clock.instant())));
+            if (!store.record(loan, businessDate, daysPastDue, now, lines, writtenOff)) {
                 return LoanResult.alreadyRecorded();
             }
             final ClassificationChangeEvent change = last.map(DailySnapshot::classification)
                 .filter(previous -> previous != now)
                 .map(previous -> new ClassificationChangeEvent(loan, previous, now))
                 .orElse(null);
-            return new LoanResult(true, penalty, change, writeOff.shouldWriteOff(daysPastDue));
+            return new LoanResult(true, penalty, change, writtenOff.isPresent());
         } finally {
             lock.unlock();
         }
