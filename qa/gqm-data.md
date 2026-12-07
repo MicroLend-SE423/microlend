@@ -3,7 +3,7 @@
      python qa/tools/gqm_metrics.py -->
 # MicroLend - GQM data (generated)
 
-Collected 2026-12-06 16:40 +0500 at `2597cb7` (`HEAD`; working tree has uncommitted changes). `m1-baseline` = `10688c2`, `m2-baseline` = `e8a80c2`. Milestone windows end at the tag's commit time; later data falls in the next milestone. Definitions and interpretation: [`gqm.md`](gqm.md).
+Collected 2026-12-07 16:43 +0500 at `9c6b7b1` (`HEAD`; working tree has uncommitted changes). `m1-baseline` = `10688c2`, `m2-baseline` = `e8a80c2`. Milestone windows end at the tag's commit time; later data falls in the next milestone. Definitions and interpretation: [`gqm.md`](gqm.md).
 
 ## Per-module data, current build (M1, M3, M4, M7, M8)
 
@@ -11,19 +11,19 @@ Collected 2026-12-06 16:40 +0500 at `2597cb7` (`HEAD`; working tree has uncommit
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `(root)` | 357 | 47 | 83.0% | 82.0% | 79.6% | 100.0% | 35 | 1.71 | 8 | 5 (2) | 14.01 |
 | `common` | 164 | 22 | 97.3% | 93.3% | 88.9% | 93.0% | 26 | 1.58 | 5 | 1 (0) | 6.10 |
-| `delinquency` | 329 | 31 | 97.5% | 98.2% | 96.7% | 100.0% | 32 | 1.88 | 7 | 2 (2) | 6.08 |
+| `delinquency` | 329 | 31 | 98.1% | 100.0% | 98.4% | 100.0% | 32 | 1.88 | 7 | 2 (2) | 6.08 |
 | `ledger` | 1065 | 115 | 97.3% | 87.2% | 88.0% | 92.5% | 121 | 1.74 | 10 | 9 (4) | 8.45 |
 | `ledger.importing` | 288 | 18 | 97.4% | 92.1% | 100.0% | 100.0% | 23 | 1.83 | 4 | 3 (1) | 10.42 |
-| `origination` | 531 | 73 | 97.9% | 82.9% | 100.0% | 100.0% | 61 | 2.20 | 12 | 3 (2) | 5.65 |
-| `persistence` | 1118 | 85 | 92.9% | 88.4% | 88.6% | 91.9% | 69 | 1.81 | 7 | 7 (3) | 6.26 |
+| `origination` | 539 | 73 | 98.0% | 82.9% | 100.0% | 100.0% | 64 | 2.14 | 12 | 3 (2) | 5.57 |
+| `persistence` | 1134 | 88 | 92.5% | 88.4% | 89.0% | 92.1% | 75 | 1.75 | 8 | 7 (3) | 6.17 |
 | `products` | 545 | 64 | 96.1% | 82.7% | 97.0% | 97.8% | 64 | 1.86 | 9 | 4 (2) | 7.34 |
 | `reporting` | 136 | 12 | 100.0% | 100.0% | 100.0% | 100.0% | 16 | 1.50 | 7 | 2 (2) | 14.71 |
 | `web` | 504 | 33 | 99.2% | 93.8% | 88.9% | 91.1% | 50 | 1.48 | 5 | 5 (2) | 9.92 |
-| **Total** | 5037 | 500 | 95.7% | 87.5% | 91.8% | 95.3% | 497 | 1.79 | 12 | 41 (20) | 8.14 |
+| **Total** | 5061 | 503 | 95.7% | 87.7% | 92.0% | 95.4% | 506 | 1.78 | 12 | 41 (20) | 8.10 |
 | `process / docs` |  |  |  |  |  |  |  |  |  | 14 (1) |  |
 
 - JaCoCo `build/reports/jacoco/test/jacocoTestReport.xml`: read. PIT `build/reports/pitest/mutations.xml`: read.
-- JUnit results: 609 tests executed, 0 failures, 0 errors, 0 skipped.
+- JUnit results: 612 tests executed, 0 failures, 0 errors, 0 skipped.
 - Code lines: non-blank, non-comment lines of `src/main/java` at `HEAD`. Test methods: `@Test`, `@ParameterizedTest` and `@RepeatedTest` annotations in `src/test/java` (a parameterised method counts once).
 - Defects: current `qa/defect-log.md`, each counted once, under the module of the first production class its Artifact cell names; rows naming no class are `process / docs`. Mean/Max CC: JaCoCo cyclomatic complexity per method (lambdas and constructors included).
 
@@ -40,7 +40,7 @@ Collected 2026-12-06 16:40 +0500 at `2597cb7` (`HEAD`; working tree has uncommit
 |---|---|---|---|
 | `m1-baseline` | 118 | 11 | 93.2 |
 | `m2-baseline` | 3953 | 403 | 101.9 |
-| `HEAD` | 5037 | 500 | 99.3 |
+| `HEAD` | 5061 | 503 | 99.4 |
 
 ## M5 Defects by detection activity
 
@@ -65,8 +65,8 @@ Source: `qa/defect-log.md` at the tag and in the working tree; activity from the
 |---|---|---|---|---|---|---|---|
 | `m2-baseline` | Major | 7 | 0 | 5 | 0 | 0 | 0 |
 | `m2-baseline` | Minor | 5 | 0 | 4 | 2 | 7 | 0 |
-| working tree | Major | 3 | 0 | 5 | 11 | 2 | 0 |
-| working tree | Minor | 5 | 3 | 9 | 12 | 5 | 0 |
+| working tree | Major | 3 | 0 | 5 | 13 | 0 | 0 |
+| working tree | Minor | 4 | 3 | 9 | 13 | 5 | 0 |
 
 ## M9 Days to fix, and age of unresolved defects
 
@@ -75,16 +75,16 @@ Fixed or Verified: author date of the fix commit cited in the Status cell (the h
 | Log | Fixed with a cited commit | Median days to fix | Max days to fix | Fixed, no commit cited | Unresolved | Median age (days) | Max age (days) |
 |---|---|---|---|---|---|---|---|
 | `m2-baseline` | 10 | 0.0 | 0 | DEF-006 | 19 | 1 | 8 |
-| working tree | 36 | 0.0 | 19 | DEF-006 | 18 | 3.0 | 22 |
+| working tree | 39 | 0 | 19 | DEF-006 | 15 | 4 | 23 |
 
-Fix commits (working tree): DEF-001 `e3f585d` (0 d), DEF-002 `701c161` (0 d), DEF-003 `9db0657` (0 d), DEF-008 `543de02` (19 d), DEF-009 `3b167bf` (0 d), DEF-010 `70428a8` (0 d), DEF-011 `c1b472b` (12 d), DEF-012 `8401031` (0 d), DEF-013 `c7640e5` (12 d), DEF-014 `c366a67` (13 d), DEF-016 `b1da6a7` (12 d), DEF-017 `716f0c8` (12 d), DEF-018 `6d30af9` (0 d), DEF-019 `6d30af9` (0 d), DEF-020 `6d30af9` (0 d), DEF-021 `6d30af9` (0 d), DEF-022 `c1b472b` (12 d), DEF-023 `d2323e9` (12 d), DEF-024 `389410f` (12 d), DEF-025 `b81d3c0` (12 d), DEF-026 `6148331` (12 d), DEF-027 `b27ad55` (12 d), DEF-031 `543de02` (0 d), DEF-033 `cddd42f` (0 d), DEF-034 `c366a67` (1 d), DEF-035 `c366a67` (1 d), DEF-036 `5dc28ab` (0 d), DEF-037 `7b7e04f` (0 d), DEF-040 `8ba1a07` (0 d), DEF-041 `3140b1c` (0 d), DEF-042 `198be81` (0 d), DEF-043 `198be81` (0 d), DEF-044 `edda0f7` (0 d), DEF-045 `61e1726` (0 d), DEF-046 `30819e7` (0 d), DEF-051 `8e9a6ee` (0 d).
+Fix commits (working tree): DEF-001 `e3f585d` (0 d), DEF-002 `701c161` (0 d), DEF-003 `9db0657` (0 d), DEF-008 `543de02` (19 d), DEF-009 `3b167bf` (0 d), DEF-010 `70428a8` (0 d), DEF-011 `c1b472b` (12 d), DEF-012 `8401031` (0 d), DEF-013 `c7640e5` (12 d), DEF-014 `c366a67` (13 d), DEF-016 `b1da6a7` (12 d), DEF-017 `716f0c8` (12 d), DEF-018 `6d30af9` (0 d), DEF-019 `6d30af9` (0 d), DEF-020 `6d30af9` (0 d), DEF-021 `6d30af9` (0 d), DEF-022 `c1b472b` (12 d), DEF-023 `d2323e9` (12 d), DEF-024 `389410f` (12 d), DEF-025 `b81d3c0` (12 d), DEF-026 `6148331` (12 d), DEF-027 `b27ad55` (12 d), DEF-031 `543de02` (0 d), DEF-033 `cddd42f` (0 d), DEF-034 `c366a67` (1 d), DEF-035 `c366a67` (1 d), DEF-036 `5dc28ab` (0 d), DEF-037 `7b7e04f` (0 d), DEF-040 `8ba1a07` (0 d), DEF-041 `3140b1c` (0 d), DEF-042 `198be81` (0 d), DEF-043 `198be81` (0 d), DEF-044 `edda0f7` (0 d), DEF-045 `61e1726` (0 d), DEF-046 `30819e7` (0 d), DEF-048 `70b47c1` (3 d), DEF-049 `526fbb1` (3 d), DEF-051 `8e9a6ee` (0 d), DEF-055 `604edb7` (0 d).
 
 ## M10 CAPA coverage and closure
 
 | Log | Major defects with a CAPA (target 100%) | CAPAs | Status: Closed | Status: Corrective action verified | Status: Open | Status: other |
 |---|---|---|---|---|---|---|
 | `m2-baseline` | 12 of 12 (100.0%) | 11 | 1 | 2 | 8 | 0 |
-| working tree | 21 of 21 (100.0%) | 13 | 0 | 4 | 7 | 2 |
+| working tree | 21 of 21 (100.0%) | 13 | 7 | 1 | 5 | 0 |
 
 Record checks on the working-tree log (defect to CAPA cross-references):
 
@@ -96,10 +96,10 @@ Record checks on the working-tree log (defect to CAPA cross-references):
 |---|---|---|---|---|
 | M1 | 5 | 0 | 0.0% | #1, #2, #3, #4, #5 |
 | M2 | 9 | 8 | 88.9% | #7 |
-| M3 | 21 | 21 | 100.0% | - |
-| **All** | 35 | 29 | 82.9% |  |
+| M3 | 27 | 27 | 100.0% | - |
+| **All** | 41 | 35 | 85.4% |  |
 
-Open PRs at collection: #6, #36, #42, #43.
+Open PRs at collection: #6, #36, #46, #49, #50.
 
 ## M12 TDD trail
 
@@ -109,8 +109,8 @@ A `test(red)` commit is closed by the next `(green)` commit (or `fix:`) on its l
 |---|---|---|---|---|---|---|---|---|
 | `m1-baseline` | 1 | 1 | 1 (100.0%) | - | 0: - | 0 | 0: - | 0 |
 | `m2-baseline` | 38 | 37 | 37 (100.0%) | - | 0: - | 1 | 5: `b6a0c4f`, `34a7bb7`, `b923906`, `37eb555`, `816f0ec` | 3 |
-| `HEAD` | 63 | 62 | 62 (100.0%) | - | 0: - | 1 | 5: `b6a0c4f`, `34a7bb7`, `b923906`, `37eb555`, `816f0ec` | 3 |
-| pushed, not in `HEAD` | 4 | 4 | 3 (75.0%) | `db4353a` | 1: `d8c767e` | 0 | 1: `db4353a` | 0 |
+| `HEAD` | 65 | 64 | 64 (100.0%) | - | 0: - | 1 | 5: `b6a0c4f`, `34a7bb7`, `b923906`, `37eb555`, `816f0ec` | 3 |
+| pushed, not in `HEAD` | 7 | 8 | 7 (87.5%) | `db4353a` | 0: - | 0 | 1: `db4353a` | 0 |
 
 ## M13 CI pass rate
 
@@ -118,19 +118,19 @@ A `test(red)` commit is closed by the next `(green)` commit (or `fix:`) on its l
 |---|---|---|---|---|---|---|
 | M1 | 26 | 24 | 2 | 0 | 0 | 92.3% |
 | M2 | 74 | 73 | 1 | 0 | 0 | 98.6% |
-| M3 | 136 | 129 | 7 | 0 | 0 | 94.9% |
-| **All** | 236 | 226 | 10 | 0 | 0 | 95.8% |
+| M3 | 161 | 152 | 9 | 0 | 0 | 94.4% |
+| **All** | 261 | 249 | 12 | 0 | 0 | 95.4% |
 
 | Branch | Runs | Success | Failure | Other | Running | Pass rate (success / finished) |
 |---|---|---|---|---|---|---|
-| `develop` | 50 | 44 | 6 | 0 | 0 | 88.0% |
+| `develop` | 60 | 54 | 6 | 0 | 0 | 90.0% |
 | `feature/ledger-entry` | 46 | 46 | 0 | 0 | 0 | 100.0% |
+| `feature/products-reporting-m3-hassan` | 10 | 8 | 2 | 0 | 0 | 80.0% |
 | `feature/ledger-posting-transaction` | 9 | 9 | 0 | 0 | 0 | 100.0% |
 | `feature/origination-new-loan-page` | 7 | 6 | 1 | 0 | 0 | 85.7% |
 | `feature/web-input-limits` | 7 | 7 | 0 | 0 | 0 | 100.0% |
 | `feature/delinquency-qr-evidence` | 7 | 7 | 0 | 0 | 0 | 100.0% |
 | `feature/origination-review-fixes` | 6 | 6 | 0 | 0 | 0 | 100.0% |
-| `feature/products-reporting-m3-hassan` | 6 | 4 | 2 | 0 | 0 | 66.7% |
 | `feature/build-coverage-gate-pit` | 6 | 6 | 0 | 0 | 0 | 100.0% |
 | `feature/persistence-ledger-index` | 5 | 5 | 0 | 0 | 0 | 100.0% |
 | `feature/persistence-transaction-template` | 5 | 5 | 0 | 0 | 0 | 100.0% |
@@ -148,6 +148,10 @@ A `test(red)` commit is closed by the next `(green)` commit (or `fix:`) on its l
 | `feature/reporting-statement` | 4 | 4 | 0 | 0 | 0 | 100.0% |
 | `feature/products-m2` | 4 | 4 | 0 | 0 | 0 | 100.0% |
 | `main` | 3 | 3 | 0 | 0 | 0 | 100.0% |
+| `feature/products-advance-credit` | 2 | 1 | 1 | 0 | 0 | 50.0% |
+| `fix/def-053-advance-credit` | 2 | 1 | 1 | 0 | 0 | 50.0% |
+| `feature/origination-active-loan-race` | 2 | 2 | 0 | 0 | 0 | 100.0% |
+| `feature/delinquency-eod-closed-loan` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `docs/javadoc-after-merges` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `feature/origination-mutation-tests` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `feature/composition-javadoc` | 2 | 2 | 0 | 0 | 0 | 100.0% |
@@ -157,6 +161,9 @@ A `test(red)` commit is closed by the next `(green)` commit (or `fix:`) on its l
 | `docs/hassan-m2-records` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `docs/m2-final` | 2 | 2 | 0 | 0 | 0 | 100.0% |
 | `feature/delinquency-origination-import` | 2 | 2 | 0 | 0 | 0 | 100.0% |
+| `docs/r8-individual-prep` | 1 | 1 | 0 | 0 | 0 | 100.0% |
+| `docs/viva-prep` | 1 | 1 | 0 | 0 | 0 | 100.0% |
+| `docs/m3-records` | 1 | 1 | 0 | 0 | 0 | 100.0% |
 | `docs/m2-integration` | 1 | 1 | 0 | 0 | 0 | 100.0% |
 | `docs/claude-handoff` | 1 | 1 | 0 | 0 | 0 | 100.0% |
 | `feat/hassan-product-schedule-tests` | 1 | 0 | 1 | 0 | 0 | 0.0% |
@@ -169,13 +176,13 @@ Non-merge commits by git author name as recorded (names mapped to members: mIBRA
 
 | Member | Commits, `m1-baseline` | Commits, `m2-baseline` | Commits, `HEAD` | Commits, pushed, not in `HEAD` |
 |---|---|---|---|---|
-| Hassan Khalid | 0 | 20 | 28 | 6 |
-| Muhammad Ibrahim | 12 | 56 | 138 | 4 |
-| Tughral Hussain | 17 | 69 | 103 | 1 |
+| Hassan Khalid | 0 | 20 | 30 | 15 |
+| Muhammad Ibrahim | 12 | 56 | 154 | 3 |
+| Tughral Hussain | 17 | 69 | 106 | 3 |
 
 | Member | PRs merged, M1 | PRs merged, M2 | PRs merged, M3 | PRs reviewed, M1 | PRs reviewed, M2 | PRs reviewed, M3 |
 |---|---|---|---|---|---|---|
-| Hassan Khalid | 0 | 3 | 0 | 0 | 2 | 2 |
-| Muhammad Ibrahim | 5 | 4 | 15 | 0 | 5 | 8 |
-| Tughral Hussain | 0 | 2 | 6 | 0 | 4 | 16 |
+| Hassan Khalid | 0 | 3 | 0 | 0 | 2 | 5 |
+| Muhammad Ibrahim | 5 | 4 | 19 | 0 | 5 | 9 |
+| Tughral Hussain | 0 | 2 | 8 | 0 | 4 | 22 |
 

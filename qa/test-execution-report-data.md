@@ -9,17 +9,17 @@
      build/reports/jacoco/test/jacocoTestReport.xml,
      build/reports/pitest/mutations.xml (optional), qa/test-design/*.md, src/test/java. -->
 
-**Build under test:** commit `b711316` with uncommitted changes to tracked files; tests executed 2026-12-06T11:20:23 to 2026-12-06T11:50:17 (JUnit XML timestamps); generated 2026-12-06.
+**Build under test:** commit `9c6b7b1` with uncommitted changes to tracked files; tests executed 2026-12-07T10:49:38 to 2026-12-07T11:13:19 (JUnit XML timestamps); generated 2026-12-07.
 
 #### Whole-suite results (JUnit XML)
 
 | Tests | Passed | Failed | Errors | Skipped | Time (s) | Test classes | XML suites (incl. nested) |
 |---|---|---|---|---|---|---|---|
-| 660 | 659 | 1 | 0 | 0 | 245.3 | 79 | 90 |
+| 663 | 662 | 1 | 0 | 0 | 736.4 | 79 | 90 |
 
 Of these, 51 come from `./gradlew qrEvidence` (`build/test-results/qrEvidence`).
 
-298 of the 660 executed test cases are cited by a designed case below.
+298 of the 663 executed test cases are cited by a designed case below.
 
 #### Designed cases against the build
 
@@ -118,17 +118,17 @@ Black-box cases, quality-requirement checks and white-box paths together; a case
 |---|---|---|---|
 | `(root)` | 122 / 147 (83.0%) | 41 / 50 (82.0%) | 32 / 35 (91.4%) |
 | `common` | 72 / 74 (97.3%) | 28 / 30 (93.3%) | 26 / 26 (100.0%) |
-| `delinquency` | 155 / 159 (97.5%) | 55 / 56 (98.2%) | 32 / 32 (100.0%) |
+| `delinquency` | 156 / 159 (98.1%) | 56 / 56 (100.0%) | 32 / 32 (100.0%) |
 | `ledger` | 468 / 481 (97.3%) | 157 / 180 (87.2%) | 117 / 121 (96.7%) |
 | `ledger.importing` | 113 / 116 (97.4%) | 35 / 38 (92.1%) | 23 / 23 (100.0%) |
-| `origination` | 237 / 242 (97.9%) | 121 / 146 (82.9%) | 61 / 61 (100.0%) |
-| `persistence` | 433 / 466 (92.9%) | 99 / 112 (88.4%) | 68 / 69 (98.6%) |
+| `origination` | 239 / 244 (98.0%) | 121 / 146 (82.9%) | 64 / 64 (100.0%) |
+| `persistence` | 433 / 468 (92.5%) | 99 / 112 (88.4%) | 74 / 75 (98.7%) |
 | `products` | 224 / 233 (96.1%) | 91 / 110 (82.7%) | 63 / 64 (98.4%) |
 | `reporting` | 65 / 65 (100.0%) | 16 / 16 (100.0%) | 16 / 16 (100.0%) |
 | `web` | 245 / 247 (99.2%) | 45 / 48 (93.8%) | 50 / 50 (100.0%) |
-| **Total** | **2134 / 2230 (95.7%)** | **688 / 786 (87.5%)** | **488 / 497 (98.2%)** |
+| **Total** | **2137 / 2234 (95.7%)** | **689 / 786 (87.7%)** | **497 / 506 (98.2%)** |
 
-Branch gate (`coverageGate`, minimum 60%): measured 87.5%, met.
+Branch gate (`coverageGate`, minimum 60%): measured 87.7%, met.
 
 **White-box methods, measured on this build:**
 
@@ -149,15 +149,15 @@ Branch gate (`coverageGate`, minimum 60%): measured 87.5%, met.
 |---|---|---|---|---|---|---|---|---|
 | `(root)` | 49 | 39 | 0 | 10 | 0 | 0 | 79.6% | 100.0% |
 | `common` | 45 | 40 | 3 | 2 | 0 | 0 | 88.9% | 93.0% |
-| `delinquency` | 61 | 58 | 0 | 2 | 1 | 0 | 96.7% | 100.0% |
+| `delinquency` | 61 | 59 | 0 | 1 | 1 | 0 | 98.4% | 100.0% |
 | `ledger` | 209 | 184 | 15 | 10 | 0 | 0 | 88.0% | 92.5% |
 | `ledger.importing` | 35 | 35 | 0 | 0 | 0 | 0 | 100.0% | 100.0% |
-| `origination` | 96 | 96 | 0 | 0 | 0 | 0 | 100.0% | 100.0% |
-| `persistence` | 140 | 122 | 11 | 5 | 2 | 0 | 88.6% | 91.9% |
+| `origination` | 99 | 99 | 0 | 0 | 0 | 0 | 100.0% | 100.0% |
+| `persistence` | 145 | 126 | 11 | 5 | 3 | 0 | 89.0% | 92.1% |
 | `products` | 135 | 131 | 3 | 1 | 0 | 0 | 97.0% | 97.8% |
 | `reporting` | 17 | 17 | 0 | 0 | 0 | 0 | 100.0% | 100.0% |
 | `web` | 81 | 70 | 7 | 2 | 2 | 0 | 88.9% | 91.1% |
-| **Total** | 868 | 792 | 39 | 32 | 5 | 0 | 91.8% | 95.3% |
+| **Total** | 876 | 800 | 39 | 31 | 6 | 0 | 92.0% | 95.4% |
 
 Mutation score = (killed + timed out) / mutants; test strength = (killed + timed out) / (mutants - no coverage).
 
