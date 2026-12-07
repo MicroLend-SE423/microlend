@@ -14,6 +14,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +29,11 @@ import pk.edu.giki.microlend.common.Money;
 import pk.edu.giki.microlend.ledger.LoanAccount;
 import pk.edu.giki.microlend.ledger.LoanStatus;
 import pk.edu.giki.microlend.origination.Borrower;
+import pk.edu.giki.microlend.origination.BorrowerHistory;
+import pk.edu.giki.microlend.origination.LoanOriginationService;
+import pk.edu.giki.microlend.origination.NewLoanRequest;
 import pk.edu.giki.microlend.origination.OpenedLoan;
+import pk.edu.giki.microlend.origination.OriginationOutcome;
 import pk.edu.giki.microlend.origination.RiskGrade;
 import pk.edu.giki.microlend.products.Instalment;
 import pk.edu.giki.microlend.products.Schedule;
@@ -145,5 +155,49 @@ class SqliteLoanBookTest {
 
         assertEquals(0, count("SELECT COUNT(*) FROM customer"));
         assertEquals(0, count("SELECT COUNT(*) FROM ledger_entry"));
+    }
+
+    @Test
+    @DisplayName("DEF-048 (BR-03): two applications at once from a customer who holds one active"
+        + " loan open one more loan, not two")
+    void concurrentApplicationsKeepTheActiveLoanLimit() throws Exception {
+        book.open(loan(LOAN, "C-1"));
+        final SqliteBorrowerHistory histories = new SqliteBorrowerHistory(database);
+        final CountDownLatch bothRead = new CountDownLatch(2);
+        final AtomicInteger ids = new AtomicInteger(1);
+        final LoanOriginationService service = new LoanOriginationService(
+            new SqliteProductCatalogue(database),
+            customerId -> {
+                final BorrowerHistory history = histories.historyOf(customerId);
+                bothRead.countDown();
+                awaitBriefly(bothRead);
+                return history;
+            },
+            book, () -> LoanId.of("LN-" + ids.incrementAndGet()));
+        final NewLoanRequest request = new NewLoanRequest(loan(LOAN, "C-1").borrower(), "FLAT",
+            money("20000.00"), 12, 0, DISBURSED);
+
+        final ExecutorService pool = Executors.newFixedThreadPool(2);
+        final List<OriginationOutcome> outcomes;
+        try {
+            final Future<OriginationOutcome> first = pool.submit(() -> service.originate(request));
+            final Future<OriginationOutcome> second = pool.submit(() -> service.originate(request));
+            outcomes = List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertEquals(1, outcomes.stream().filter(OriginationOutcome::isApproved).count());
+        assertEquals(2, count("SELECT COUNT(*) FROM loan WHERE customer_id = 'C-1'"
+            + " AND status = 'ACTIVE'"));
+    }
+
+    /** Holds the first application after its history read, long enough for a second to race. */
+    private static void awaitBriefly(final CountDownLatch latch) {
+        try {
+            latch.await(1, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
