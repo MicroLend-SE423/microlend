@@ -11,6 +11,7 @@
 - M2 integrated build of 22 Nov 2026: `develop` with Hassan Khalid's PRs #11 to #13 merged (heads `297df8f`, `57ccdc6`, `6cb488a`). It adds `products`, `reporting`, the SQLite schedule and product storage, `ScheduleInstalmentsDueSource` and `CompositionRoot.production`; triaged in section 3.2. `develop` at the M2 baseline is `4f8c364`; a local re-run there on 5 Dec 2026 gives the same 122 findings.
 - M3: from PR #21 (`224d913`, merged 3 Dec) PMD runs in CI on every push and pull request, so each merge into `develop` has a PMD count in its CI log (section 2). The M3 run is `develop` at `c366a67` (5 Dec 2026, PRs #16 to #37 merged: #16, #19 to #23, #25 to #28, #30, #32, #33, #37), triaged in sections 3.3 and 3.4. The finding-by-finding comparison with `4f8c364` used both PMD XML reports.
 - M3 final build: `develop` at `30dadcd` (6 Dec 2026), after PRs #24, #39, #29, #41, #38, #35 and #31 merged. Run locally on `docs/m3-records` at `9ccfcaa`, which has the same code: 128 findings, the same count as the CI run on `30dadcd`. The 8 new since `c366a67` are triaged in section 3.5 (SA-40 to SA-44); the comparison used the PMD XML reports of both runs. PRs #36 and #40 were not merged, so their code is not analysed.
+- M3 final code: `develop` at `4cbd7ef` (7 Dec 2026), after PRs #42 (Javadoc only), #47 (DEF-049) and #48 (DEF-048) merged on the evening of 6 Dec. Run locally on `docs/m3-monday` at `9351e6d`, which has the same code: 128 findings, identical by file and rule to `develop` at `1e2abf1`, before PRs #47 and #48. The two fixes add no finding, so nothing new is triaged; the triage of section 3 stands for the final code.
 
 Finding IDs are stable between runs; the 21 Nov runs add SA-15 onward, the 22 Nov run SA-29 onward, the M3 run SA-35 onward and the final build SA-40 onward.
 
@@ -59,6 +60,9 @@ M3, `develop` after each merge (PMD count from the CI log of the push run named;
 | PR #38 | `33c158a` | 47544243704 | 123 | none |
 | PR #35 | `21b7901` | 47544296420 | 127 | +4: the new-loan form and page (SA-40 `OpenLoanPage.AMOUNT`, SA-43 (2), SA-44) |
 | PR #31 | `30dadcd` | 47642799919 | **128** | +1: the write-off update checks that exactly one row changed (SA-42); the same 128 in a local run on 6 Dec, triaged in section 3.5 |
+| PR #42 | `1e2abf1` | 47668443150 | 128 | none (Javadoc only); the `CompositionRoot.importAudit` field of SA-40 moved to line 80 |
+| PR #47 | `a50a9f8` | 47677272388 | 128 | none (DEF-049); SA-42 moved to line 158 |
+| PR #48 | `4cbd7ef` | 47677278798 | **128** | none (DEF-048); the final code. The final `develop` run, 47803731177 on `aaf5463` (documents only, the same code), and a local run on 7 Dec also report 128 |
 
 Runs 47340531617 and 47531821467 failed in the `qr-evidence` job (QR-01 timing, fixed by PR #39, DEF-051); their `build` job, which runs Checkstyle and PMD, passed.
 
@@ -111,7 +115,12 @@ from PRs #24, #41, #35 and #31; PRs #39, #29 and #38 added none. The per-file, p
 XML reports shows no finding removed, so all 120 triaged at `c366a67` are still reported. None of the 8 shows wrong
 behaviour; one (SA-42) is deferred with SA-07.
 
-| Disposition | Open at 22 Nov | No longer reported | New, M3 | Open at `c366a67` | New, final build | Open at `30dadcd` (final) |
+**Final code (`4cbd7ef`, 7 Dec).** PRs #42, #47 and #48 add no finding and remove none: 128 in each of their CI
+runs and in the local run, identical by file and rule to `1e2abf1`. Only line numbers moved (SA-42 to line 158; the
+`importAudit` field of SA-40 to line 80); the line numbers in section 3 are those of the runs named there. The
+disposition at `30dadcd` below is therefore also the disposition of the final code.
+
+| Disposition | Open at 22 Nov | No longer reported | New, M3 | Open at `c366a67` | New, final build | Open at `30dadcd` and `4cbd7ef` (final) |
 |---|---|---|---|---|---|---|
 | Accepted | 10 | 3 (SA-26) | 15 | 22 | 2 | 24 |
 | Deferred | 28 | 16 (fixed) | 0 | 12 | 1 | 13 |
@@ -131,18 +140,19 @@ Checkstyle reports zero because it is a gate: `./gradlew build` on `4067d2f` pas
 
 PMD reports no `CyclomaticComplexity` finding in the 21 Nov code; its three (SA-04, SA-05) are ledger methods. The 22 Nov code adds two, both in `products.LoanProduct` (SA-31). The most complex method by JaCoCo is still the compact constructor of `origination.Applicant` (12: five validation guards and one conditional expression, 11 simple conditions), below the QR-04 limit of 15; next are `RepaymentAllocator.allocate` (10) and the `LoanProduct` constructor (9).
 
-**M3 (`c366a67`, then the final build `30dadcd`).** `./gradlew build` passed locally on both with Checkstyle at
-0, and so did the `build` job of every `develop` CI run since the M2 baseline, so C-01 holds for the M3 code.
-PMD's three `CyclomaticComplexity` findings are SA-04 and SA-31 in both runs; SA-05's two went with PR #30. By
-JaCoCo, at `c366a67` 452 methods had a total complexity of 823, a mean of 1.82. On the final build 497 methods have
-a total of 890, a mean of 1.79 (QR-04: at most 5). The highest is still the `Applicant` compact constructor (12);
+**M3 (`c366a67`, then `30dadcd` and the final code `4cbd7ef`).** `./gradlew build` passed locally on all three with
+Checkstyle at 0, and so did the `build` job of every `develop` CI run since the M2 baseline, so C-01 holds for the
+M3 code. PMD's three `CyclomaticComplexity` findings are SA-04 and SA-31 in every run; SA-05's two went with PR #30.
+By JaCoCo, at `c366a67` 452 methods had a total complexity of 823, a mean of 1.82; at `30dadcd` 497 methods had 890,
+a mean of 1.79. On the final code 506 methods have a total of 899, a mean of 1.78 (QR-04: at most 5). The highest is still the `Applicant` compact constructor (12);
 then the `OpenedLoan` constructor (PR #19), `RepaymentAllocator.allocate` and `LedgerEntry.equals` (10 each), then
 the `LoanProduct` constructor (9). No method is above 15.
 
 ```powershell
 # M3 measurement (JDK 21), run in a clean checkout of develop at c366a67
 .\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain
-# final build: docs/m3-records at 9ccfcaa (the code of develop at 30dadcd), with mutation testing as well
+# final build: docs/m3-records at 9ccfcaa (the code of develop at 30dadcd), with mutation testing as well;
+# final code: the same command on docs/m3-monday at 9351e6d (the code of develop at 4cbd7ef), 7 Dec
 .\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest
 # reports: build/reports/pmd/main.xml; build/reports/jacoco/test/jacocoTestReport.xml (COMPLEXITY counter per method)
 ```
@@ -285,10 +295,10 @@ named is the one whose merge first added the finding (section 2).
 | SA-01 | DEF-001 | CAPA-002: use `isBlank()`; the INS-01 checklist covers blank-text checks | Tughral Hussain | before `m2-baseline` | Verified: `e3f585d`, PMD re-run has 0 InefficientEmptyStringCheck; 182 tests pass; CI run 43829233377 passed |
 | SA-02 | DEF-002 | CAPA-002: check `ResultSet.next()` | Tughral Hussain | before `m2-baseline` | Verified: `701c161`, PMD re-run has 0 CheckResultSet; `SchemaMigratorTest` passes; CI run 43829233377 passed |
 | SA-03 | DEF-003 | CAPA-003: stub replaced by L-17/L-18 | Tughral Hussain | M2 build | Done in `9db0657`: SystemPrintln went from 9 to 1, and the remaining line is accepted |
-| SA-05 to SA-07 | DEF-004, DEF-005 | CAPA-003: M3 refactoring with before/after metrics | Tughral Hussain | M3 (Week 13) | PMD and JaCoCo complexity before and after; tests unchanged and passing. M3: SA-05 verified (PR #30; 0 `CyclomaticComplexity` findings in both classes, no test changed; CI run 47113714495). The `TellerWebServer` parts of SA-06 and SA-07 verified (PR #25; CI run 47113980440). Still deferred at `c366a67` and at the final build `30dadcd`: SA-06 on `LedgerEntry` and `RepaymentCommand`, SA-07 on `InstalmentDue` and `SqliteLoanRepository.save`, and with them SA-42 (PR #31), the same `executeUpdate() != 1` check in `SqliteDailyResultStore.saveWriteOff` |
-| SA-16, SA-18 | DEF-017 | CAPA-003: named constants and the `TellerWebServer` split, in the same M3 refactoring | Muhammad Ibrahim (SA-16), Tughral Hussain (SA-18, `web` owner) | M3 (Week 13) | PMD re-run shows 0 findings for SA-16 and SA-18; tests unchanged and passing. M3: verified, 0 findings of either at `c366a67` and at `30dadcd` (PRs #22, #19, #25; CI runs 47067523898, 47067652375, 47113980440) |
-| SA-29 | DEF-029 | CAPA-002 preventive action (PMD each milestone, INS-01 result-set item); fix as for DEF-002: check `next()`, throw `PersistenceException` | Hassan Khalid | M3 (Week 13) | PMD re-run shows 0 CheckResultSet; `SqliteScheduleRepositoryTest` passes. M3: still reported at `c366a67` (line 98) and at `30dadcd` (line 104, moved by PR #41); PR #36 changes the class but was not merged. Open |
-| SA-30 to SA-32 | DEF-030 | Named constants and one band check, in the M3 refactoring of CAPA-003, with before/after metrics | Hassan Khalid | M3 (Week 13) | PMD re-run shows 0 findings for SA-30 to SA-32; tests unchanged and passing. M3: all 7 still reported at `c366a67` and at `30dadcd`; PR #41, which brought eight of Hassan Khalid's PR #36 commits into `develop`, has no `refactor:` commit, and PR #36 was not merged. Open |
+| SA-05 to SA-07 | DEF-004, DEF-005 | CAPA-003: M3 refactoring with before/after metrics | Tughral Hussain | M3 (Week 13) | PMD and JaCoCo complexity before and after; tests unchanged and passing. M3: SA-05 verified (PR #30; 0 `CyclomaticComplexity` findings in both classes, no test changed; CI run 47113714495). The `TellerWebServer` parts of SA-06 and SA-07 verified (PR #25; CI run 47113980440). Still deferred at `c366a67`, at the final build `30dadcd` and on the final code `4cbd7ef`: SA-06 on `LedgerEntry` and `RepaymentCommand`, SA-07 on `InstalmentDue` and `SqliteLoanRepository.save`, and with them SA-42 (PR #31), the same `executeUpdate() != 1` check in `SqliteDailyResultStore.saveWriteOff` |
+| SA-16, SA-18 | DEF-017 | CAPA-003: named constants and the `TellerWebServer` split, in the same M3 refactoring | Muhammad Ibrahim (SA-16), Tughral Hussain (SA-18, `web` owner) | M3 (Week 13) | PMD re-run shows 0 findings for SA-16 and SA-18; tests unchanged and passing. M3: verified, 0 findings of either at `c366a67`, `30dadcd` and `4cbd7ef` (PRs #22, #19, #25; CI runs 47067523898, 47067652375, 47113980440) |
+| SA-29 | DEF-029 | CAPA-002 preventive action (PMD each milestone, INS-01 result-set item); fix as for DEF-002: check `next()`, throw `PersistenceException` | Hassan Khalid | M3 (Week 13) | PMD re-run shows 0 CheckResultSet; `SqliteScheduleRepositoryTest` passes. M3: still reported at `c366a67` (line 98), at `30dadcd` and at `4cbd7ef` (line 104, moved by PR #41); PR #36 changes the class but was not merged. Open |
+| SA-30 to SA-32 | DEF-030 | Named constants and one band check, in the M3 refactoring of CAPA-003, with before/after metrics | Hassan Khalid | M3 (Week 13) | PMD re-run shows 0 findings for SA-30 to SA-32; tests unchanged and passing. M3: all 7 still reported at `c366a67`, at `30dadcd` and at `4cbd7ef`; PR #41, which brought eight of Hassan Khalid's PR #36 commits into `develop`, has no `refactor:` commit, and PR #36 was not merged. Open |
 
 ## 5. Not yet analysed
 
@@ -297,6 +307,7 @@ Nothing: `products` and `reporting` joined the analysis on 22 Nov (section 3.2).
 **M3.** Done in part: PMD runs in CI from PR #21 and each `develop` count is in section 2, but as a report, with the
 M2 rule categories rather than an agreed rule set, and triage is still done here per milestone rather than per pull
 request. The PRs merged after `c366a67` (#24, #39, #29, #41, #38, #35, #31) are analysed in the final build
-(section 3.5). Not analysed at M3: the code of PRs #36 (open, not merged) and #40 (closed), and the test source
+(section 3.5), and #42, #47 and #48 in the run on the final code `4cbd7ef` (section 2). Not analysed at M3: the code
+of PRs #36 (open, not merged), #40 (closed), #49 and #50 (DEF-053 fix attempts, not merged), and the test source
 set. With the init script, `./gradlew build` also runs `pmdTest` (1,218 findings in `src/test` at `c366a67`, 1,363
-at the final build); these are not triaged, as at M2 the report covers production code only.
+at `30dadcd` and 1,385 on the final code); these are not triaged, as at M2 the report covers production code only.

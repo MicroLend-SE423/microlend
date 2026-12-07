@@ -144,6 +144,10 @@ silent.
 | TC-ORG-02.5 | 1 active + 1 written off | passes BR-03 (rejected later by BR-05) | EC-16 | automated `ActiveLoanLimitRuleTest#writtenOffLoanIsNotActive`; the BR-05 rejection in `EligibilityEvaluatorTest#writtenOffLoanRejectedByWriteOffRule` |
 | TC-ORG-02.6 | 1 active in arrears + 1 active | rejected | EC-17 | automated `ActiveLoanLimitRuleTest#loanInArrearsIsActive` |
 
+TC-ORG-02.2 and TC-ORG-02.3 are also run together under concurrency, on SQLite through loan creation:
+two applications at once from a customer who holds one active loan open one more loan, not two
+(`SqliteLoanBookTest#concurrentApplicationsKeepTheActiveLoanLimit`, DEF-048, PR #48).
+
 <!-- /pdf:skip -->
 
 ### 3.3 FR-03 - instalment burden (BR-04) - TC-ORG-03
@@ -703,7 +707,7 @@ test basis.
 | QR-02 | 30 golden schedules, 0 discrepancies | partly automated: 3 (one per product, TC-PRD-01) in `GoldenScheduleTest`; the other 27 are an M3 target |
 | QR-03 | failure at >= 10 injected points leaves the ledger balanced | automated: 14 points in `PostingFaultInjectionTest#failureLeavesLedgerBalancedWithNoOrphans` (TC-LED-04.4), plus `SqliteLedgerRepositoryTest#appendAllIsAtomic`; the demonstration half of the verification method is still owed |
 | QR-05 | 0 mutators; 0 `UPDATE`/`DELETE` on `ledger_entry` | automated in part: `LedgerEntryTest#noMutators`, `LedgerImmutabilityTest#writerCanOnlyAppend`, `SqliteLedgerRepositoryTest#noMutatingSqlAgainstLedger`; the Fagan checklist item (INS-01) is still owed |
-| QR-06 | 50 concurrent runs: 0 lost updates, 0 double accruals | automated, one run per build: `ConcurrentTellerAndEndOfDayTest#tellersAndEndOfDayTogether`. Four teller threads each post 10.00 five times to each of 5 loans while end of day runs on them, through the production wiring on one SQLite file. It asserts each loan's expected principal (no posting lost), total debits = total credits, 5 snapshots and exactly one penalty pair per loan (no double accrual). With `LockingPoster` removed it failed 3 of 3 runs with lost postings. The 50-run repetition is not yet set up. Supporting checks: `EndOfDayEngineTest#runsFourTasksInParallel`, `#workRunsUnderTheAccountLock`, `LockingPosterTest`, `LockRegistryTest#concurrentRequestsShareOneLock`, `SqliteDailyResultStoreTest#concurrentRecordsForTheSameDate`, `IdempotencyGuardPosterTest#concurrentDuplicatesForwardOnce`, `SqliteLoanRepositoryTest#saveWaitsForConcurrentWriter` |
+| QR-06 | 50 concurrent runs: 0 lost updates, 0 double accruals | automated, one run per build: `ConcurrentTellerAndEndOfDayTest#tellersAndEndOfDayTogether`. Four teller threads each post 10.00 five times to each of 5 loans while end of day runs on them, through the production wiring on one SQLite file. It asserts each loan's expected principal (no posting lost), total debits = total credits, 5 snapshots and exactly one penalty pair per loan (no double accrual). With `LockingPoster` removed it failed 3 of 3 runs with lost postings. The 50-run repetition is `#fiftyRuns` (tag `qr-evidence`, PR #23), run by the `qr-evidence` CI job, as QR-01. Supporting checks: `EndOfDayEngineTest#runsFourTasksInParallel`, `#workRunsUnderTheAccountLock`, `LockingPosterTest`, `LockRegistryTest#concurrentRequestsShareOneLock`, `SqliteDailyResultStoreTest#concurrentRecordsForTheSameDate`, `#loanClosedAfterListingIsLeftAlone` (a loan paid off after end of day lists it gets no snapshot or penalty; DEF-049, PR #47), `IdempotencyGuardPosterTest#concurrentDuplicatesForwardOnce`, `SqliteLoanRepositoryTest#saveWaitsForConcurrentWriter` |
 
 QR-04 (complexity limits) is verified by analysis (`qa/static-analysis-report.md`); C-03 (no
 package cycles) by `ArchitectureTest#noCyclesBetweenModules` on every build.
@@ -712,8 +716,10 @@ package cycles) by `ArchitectureTest#noCyclesBetweenModules` on every build.
 
 ## 9. Coverage summary
 
-At the final build (`develop` at `30dadcd`, 609 tests, all passing): 175 automated, 11 designed only
-(PR #31 automated TC-DEL-05.3 in full; PR #24 automated TC-LED-09.3). Before that, at M2:
+At the build of 6 Dec (`develop` at `30dadcd`, 609 tests, all passing): 175 automated, 11 designed only
+(PR #31 automated TC-DEL-05.3 in full; PR #24 automated TC-LED-09.3). Unchanged on the final code
+(`develop` at `4cbd7ef`, 612 tests, all passing): the tests of PRs #47 and #48 add evidence to
+TC-ORG-02 (section 3.2) and QR-06 (section 8), not new cases. Before that, at M2:
 "Automated" means in JUnit in the integrated build (492 tests, all passing), partial command-
 or schema-level automation included; "designed only" includes TC-REP-02.4, blocked on a rule
 decision. At `4067d2f` (384 tests): 152 automated, 34 designed only. At `701c161` (182 tests):

@@ -2,7 +2,7 @@
 
 **Deliverable:** SE431 M2, "White-box test design"; at M3 the basis paths are executed against the final build in `qa/test-execution-report.md` · **Document lead:** Muhammad Ibrahim (M2 Team Lead; M3 document lead, D-06)
 **Code baseline:** sections 2 to 5 drawn on `feature/ledger-entry` at `701c161` (14 Nov 2026: ledger queue L-01 to L-19 plus the two static-analysis fixes); sections 6 and 7 on `feature/delinquency-origination-import` at `7784a6a` (21 Nov 2026). All six methods were re-checked at code head `4067d2f` on 21 Nov: source, JaCoCo complexity and branch coverage unchanged.
-**M3:** sections 9 and 10 (two methods added) drawn on `develop` at `c366a67` (5 Dec 2026); the six M2 methods re-checked there, with a mutation check of their tests (section 11). All eight methods re-checked on the final build, `develop` at `30dadcd` (6 Dec 2026): PR #29 changed only the Javadoc of `CoreRepaymentPoster`, and PR #31 changed `EndOfDayEngine.process`, not `collect`; complexity, branch coverage and mutation results are unchanged (section 11.1).
+**M3:** sections 9 and 10 (two methods added) drawn on `develop` at `c366a67` (5 Dec 2026); the six M2 methods re-checked there, with a mutation check of their tests (section 11). All eight methods re-checked on the final build, `develop` at `30dadcd` (6 Dec 2026): PR #29 changed only the Javadoc of `CoreRepaymentPoster`, and PR #31 changed `EndOfDayEngine.process`, not `collect`; complexity, branch coverage and mutation results are unchanged (section 11.1). Re-checked again on the final code, `develop` at `4cbd7ef` (7 Dec 2026): PRs #42, #47 and #48 change no source line of the eight methods, and the figures are unchanged (section 11.1).
 **Tools:** CFGs drawn by hand from the source; complexity cross-checked with JaCoCo 0.8 (0.8.12 at M3; `build/reports/jacoco/test/jacocoTestReport.xml`, `COMPLEXITY` counter) and PMD 7.7.0 (`CyclomaticComplexity` rule). M3 adds PIT mutation testing (Gradle plugin `info.solidsoft.pitest` 1.15.0; `build/reports/pitest/mutations.xml`).
 
 ## 1. Method
@@ -588,7 +588,9 @@ Measured on `develop` at `c366a67` (5 Dec 2026, PRs #16 to #37 merged) in a clea
 
 Across the eight methods and the PR #30 helpers PIT made 78 mutants: 72 killed, 5 survived (3 equivalent or explained by the design, 2 test gaps in `restore`), 1 not covered. For the whole build: 803 mutants, 740 killed (92%, counting the 5 that timed out, as PIT does), 37 survived, 26 not covered; test strength 95%; line coverage of the mutated classes 1,850 / 1,939 (95%). Earlier runs: `4f8c364` 701 mutants, 92% killed; `8454eb3` 783 mutants, 91.3% killed.
 
-**Final build (`30dadcd`, 6 Dec).** No source line of the eight methods or the PR #30 helpers changed after `c366a67`. JaCoCo and PIT give the same figures as in the table for every method, and the same 78 mutants with the same outcomes; only line numbers moved, because Javadoc lines were added above them (the `CoreRepaymentPoster.post` survivors are now at lines 77 and 91; the uncovered re-interrupt of `collect` at line 158). `PenaltyOwingInstalmentsDueSource.unpaidPenalty` keeps 13 of 14 branches and 7 of 7 mutants killed, and `ScheduleAssembler.assemble` 12 of 12 branches. For the whole build: 868 mutants, 797 killed (92%, counting the 5 that timed out), 39 survived, 32 not covered; test strength 95%; line coverage of the mutated classes 2,028 / 2,129 (95%).
+**Build of 6 Dec (`30dadcd`).** No source line of the eight methods or the PR #30 helpers changed after `c366a67`. JaCoCo and PIT give the same figures as in the table for every method, and the same 78 mutants with the same outcomes; only line numbers moved, because Javadoc lines were added above them (the `CoreRepaymentPoster.post` survivors are now at lines 77 and 91; the uncovered re-interrupt of `collect` at line 158). `PenaltyOwingInstalmentsDueSource.unpaidPenalty` keeps 13 of 14 branches and 7 of 7 mutants killed, and `ScheduleAssembler.assemble` 12 of 12 branches. For the whole build: 868 mutants, 797 killed (92%, counting the 5 that timed out), 39 survived, 32 not covered; test strength 95%; line coverage of the mutated classes 2,028 / 2,129 (95%).
+
+**Final code (`4cbd7ef`, 7 Dec).** PRs #42 (Javadoc only), #47 (DEF-049) and #48 (DEF-048) change no source line of the eight methods or the PR #30 helpers. JaCoCo and PIT give the same complexity, branch coverage and mutant outcomes for every method as on `30dadcd`, and the same 78 mutants at the same lines. The only move is in `unpaidPenalty`: PR #42 added a Javadoc line above it, so its missed branch (P6 true) is now at line 75. For the whole build: 876 mutants, 806 killed (92%, counting the 6 that timed out), 39 survived, 31 not covered; test strength 95%; line coverage of the mutated classes 2,033 / 2,135 (95%). The new code adds no surviving mutant; the one survivor in `SqliteDailyResultStore.record` (line 120, `if (!committed)` in the `finally` block) is older than the DEF-049 fix.
 
 ### 11.2 Coverage at M3
 
@@ -615,24 +617,26 @@ By package (lines; branches):
 | `web` | 186 / 188 | 39 / 42 |
 | root (`CompositionRoot`, `MicroLendApplication`, the instalment sources and the `products` adapters) | 81 / 102 | 21 / 30 |
 
-Final build: `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest` on `docs/m3-records` at `9ccfcaa` (the code of `develop` at `30dadcd`): 609 tests, 0 failures, 0 skipped; `coverageGate` passed.
+Build of 6 Dec: `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest` on `docs/m3-records` at `9ccfcaa` (the code of `develop` at `30dadcd`): 609 tests, 0 failures, 0 skipped; `coverageGate` passed. Lines 2,134 / 2,230 (95.7%), branches 688 / 786 (87.5%), methods 488 / 497 (98.2%); by package as in the table below, except `origination` 237 / 242 lines, `delinquency` 155 / 159 lines and 55 / 56 branches, and `persistence` 433 / 466 lines.
+
+Final code: the same command on `docs/m3-monday` at `9351e6d` (the code of `develop` at `4cbd7ef`, 7 Dec): 612 tests, 0 failures, 0 skipped; `coverageGate` passed.
 
 | Counter | Covered / total | % |
 |---|---|---|
-| Lines | 2,134 / 2,230 | 95.7 |
-| Branches | 688 / 786 | 87.5 |
-| Methods | 488 / 497 | 98.2 |
+| Lines | 2,137 / 2,234 | 95.7 |
+| Branches | 689 / 786 | 87.7 |
+| Methods | 497 / 506 | 98.2 |
 
 | Package | Lines | Branches |
 |---|---|---|
-| `origination` | 237 / 242 | 121 / 146 |
-| `delinquency` | 155 / 159 | 55 / 56 |
+| `origination` | 239 / 244 | 121 / 146 |
+| `delinquency` | 156 / 159 | 56 / 56 |
 | `ledger` | 468 / 481 | 157 / 180 |
 | `ledger.importing` | 113 / 116 | 35 / 38 |
 | `common` | 72 / 74 | 28 / 30 |
 | `products` | 224 / 233 | 91 / 110 |
 | `reporting` | 65 / 65 | 16 / 16 |
-| `persistence` | 433 / 466 | 99 / 112 |
+| `persistence` | 433 / 468 | 99 / 112 |
 | `web` | 245 / 247 | 45 / 48 |
 | root (as above) | 122 / 147 | 41 / 50 |
 
@@ -640,11 +644,11 @@ Final build: `.\gradlew.bat --init-script config/pmd-init.gradle clean build cov
 
 They feed `qa/defect-log.md` only if a test reveals a fault, as at M2.
 
-- `EndOfDayEngine.collect`: BP-2 and BP-4 still have no test (lines 147 to 149 uncovered); `EndOfDayEngine.process` still has the one unexecuted branch named in section 8.
+- `EndOfDayEngine.collect`: BP-2 and BP-4 still have no test (lines 147 to 149 uncovered; 157 to 159 on the final code). `EndOfDayEngine.process` had the one unexecuted branch named in section 8 until PR #47: on the final code `SqliteDailyResultStoreTest.loanClosedAfterListingIsLeftAlone` (DEF-049) runs it, as `record` then records nothing, and `delinquency` has 56 of 56 branches covered.
 - `LoanAccount.restore`: BP-3's input should carry a closure date (11.1). Owner: Tughral Hussain.
 - `PenaltyOwingInstalmentsDueSource.unpaidPenalty`: BP-2, BP-6, BP-7 and BP-8 not automated; BP-6 and BP-7 matter most, as they follow a failed posting (9.4). Owner: Muhammad Ibrahim.
 - `ScheduleAssembler.assemble`: no test gives a one-instalment schedule grace interest (BP-5); empty lists give `IndexOutOfBoundsException` (BP-7). Owner: Hassan Khalid.
 - `LedgerEntry`: the same 7 unexecuted branches as at M2 (`equals` 12 of 18, `reversalOf` 7 of 8).
 - `MicroLendApplication.main`: no test; its 8 PIT mutants are all uncovered.
-- `persistence`: 31 uncovered lines, mostly `catch (SQLException)` translations, as at M2.
+- `persistence`: 31 uncovered lines (35 on the final code), mostly `catch (SQLException)` translations, as at M2.
 - `origination`: 25 of 144 branches uncovered, mostly in the guard runs of the M3 value types (`OpenedLoan` constructor 10 of 18, `NewLoanRequest` 7 of 12, `Borrower` 8 of 12, `LoanApplication` 11 of 14).
