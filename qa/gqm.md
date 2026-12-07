@@ -99,7 +99,8 @@ python qa/tools/gqm_metrics.py --self-test
 
 Collected 7 Dec 2026, 16:32 PKT, at `9c6b7b1`: `docs/m3-monday` with `develop` (`aaf5463`) merged
 in. Its code is `4cbd7ef`, the last code merge into `develop` (PR #48); the commits after it change
-records only, nothing under `src`. The product values come from a local build of the same code on
+records only, with no net change under `src` (Hassan Khalid's `11db663` adds an unfinished
+scratch test to `StatementRendererTest` and `9c6b7b1` removes it). The product values come from a local build of the same code on
 JDK 21 (`docs/m3-monday` at `9351e6d`, `clean build coverageGate pmdMain pitest`: 612 tests, 0
 failures). `m3-baseline` was not yet tagged, so the M3 window runs to the collection time.
 

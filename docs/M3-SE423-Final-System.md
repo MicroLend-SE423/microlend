@@ -449,7 +449,7 @@ QR-01 names the demonstration machine. On that laptop on 6 Dec, busy with other 
 | `build`: artifacts | test, JaCoCo, Checkstyle and PMD reports kept 90 days | - |
 | `qr-evidence` (PR #23; after a push to `develop` or `main`, or by hand) | `./gradlew qrEvidence`: QR-01 and the 50-run QR-06 | Fails the job if either check fails; runs after a merge, so it reports rather than blocks; results kept 90 days |
 
-The ruleset `main-protection` requires one approval from a non-author and merge commits only on `main` and `develop`. Until 6 Dec it did not list the CI check as a required status check, so a red build would not have blocked a merge by itself (SCM-06, audit finding AUD-02). On 6 Dec 2026 at 22:08 PKT a required status check was added: the `build` job (GitHub Actions) must pass on `main` and `develop`, with the strict policy off. PRs #47 and #48 merged 28 seconds before it, with `build` passing; PR #51 is the first merge under it. SCM-06 and AUD-02 are closed. The `qr-evidence` job is not a required check.
+The ruleset `main-protection` requires one approval from a non-author and merge commits only on `main` and `develop`. Until 6 Dec it did not list the CI check as a required status check, so a red build would not have blocked a merge by itself (SCM-06, audit finding AUD-02). On 6 Dec 2026 at 22:08 PKT a required status check was added: the `build` job (GitHub Actions) must pass on `main` and `develop`, with the strict policy off. PRs #47 and #48 merged 28 and 23 seconds before it, with `build` passing; PR #51 is the first merge under it. SCM-06 and AUD-02 are closed. The `qr-evidence` job is not a required check.
 
 ### 5.2 Evidence of runs
 
