@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -47,6 +48,9 @@ public final class HblStatementAdapter implements RepaymentSource {
     private static final String LOAN = "Loan Ref";
     private static final String AMOUNT = "Amount (Paisa)";
     private static final String DIRECTION = "Dr/Cr";
+    /** {@code CR} is money in, a repayment; {@code DR} is money out and is skipped. */
+    private static final Map<String, Boolean> CREDIT_BY_DIRECTION =
+        Map.of("CR", Boolean.TRUE, "DR", Boolean.FALSE);
     private static final DateTimeFormatter DATE_FORMAT =
         DateTimeFormatter.ofPattern("ddMMuuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final CSVFormat FORMAT = CSVFormat.DEFAULT.builder()
@@ -114,13 +118,11 @@ public final class HblStatementAdapter implements RepaymentSource {
     }
 
     private static boolean isCredit(final String direction) {
-        if ("CR".equals(direction)) {
-            return true;
+        final Boolean credit = direction == null ? null : CREDIT_BY_DIRECTION.get(direction);
+        if (credit == null) {
+            throw new IllegalArgumentException(DIRECTION + " must be CR or DR, was '" + direction + "'");
         }
-        if ("DR".equals(direction)) {
-            return false;
-        }
-        throw new IllegalArgumentException(DIRECTION + " must be CR or DR, was '" + direction + "'");
+        return credit;
     }
 
     private static RepaymentCommand toCommand(final CSVRecord row) {

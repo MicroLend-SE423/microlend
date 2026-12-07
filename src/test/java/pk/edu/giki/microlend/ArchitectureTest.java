@@ -67,8 +67,8 @@ class ArchitectureTest {
     }
 
     @Test
-    @DisplayName("origination depends only on the shared kernel (and products, once it exists)")
-    void originationDependsOnlyOnTheKernel() {
+    @DisplayName("origination depends on neither ledger nor delinquency (the kernel and products are allowed)")
+    void originationDependsOnNeitherLedgerNorDelinquency() {
         noClasses().that().resideInAPackage(ROOT + ".origination..")
             .should().dependOnClassesThat()
             .resideInAnyPackage(ROOT + ".ledger..", ROOT + ".delinquency..")

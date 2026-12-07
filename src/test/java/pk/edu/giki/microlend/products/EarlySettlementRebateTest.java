@@ -94,4 +94,23 @@ class EarlySettlementRebateTest {
         // Settled on the final due date: nothing left to refund.
         assertEquals(Money.ZERO, bullet().earlySettlementRebate(schedule, LocalDate.of(2027, 4, 15)));
     }
+
+    @Test
+    @DisplayName("with a grace period, the first period starts at disbursement so earned grace interest is not refunded (DEF-026, BR-13, BR-22)")
+    void gracePeriodStartsAtDisbursement() {
+        final Schedule reducingGrace =
+            reducing().generateSchedule(money("1200.00"), 2, DISBURSED, 2);
+        // Period 1 is 2027-01-15 to 2027-04-15 (90 days), interest 36.00; period 2 is 6.03.
+        // On 2027-03-15, 31 days remain of period 1: 36.00 * 31 / 90 = 12.40; plus 6.03 = 18.43.
+        assertEquals(money("18.43"),
+            reducing().earlySettlementRebate(reducingGrace, LocalDate.of(2027, 3, 15)));
+        assertEquals(money("42.03"),
+            reducing().earlySettlementRebate(reducingGrace, DISBURSED));
+
+        final Schedule bulletGrace =
+            bullet().generateSchedule(money("10000.00"), 3, DISBURSED, 2);
+        // On 2027-03-15 period 1 (2027-01-15 to 2027-04-15) has begun, so only periods 2 and 3 refund.
+        assertEquals(money("400.00"),
+            bullet().earlySettlementRebate(bulletGrace, LocalDate.of(2027, 3, 15)));
+    }
 }

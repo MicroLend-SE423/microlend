@@ -1,8 +1,8 @@
 // Builds the milestone submission PDFs.
 //
 //   npm install          (once, inside docs/)
-//   npm run build                build the current milestone's two documents (M2)
-//   npm run build -- m2-se431    build one document; M1 keys are se423 and se431
+//   npm run build                build the current milestone's two documents (M3)
+//   npm run build -- m3-se431    build one document; M1 keys are se423 and se431, M2 keys m2-*
 //
 // Pipeline: markdown → HTML (pandoc) → paged PDF (Paged.js on headless Chromium).
 // Mermaid diagrams are rendered to SVG with mermaid-cli and cached by content hash.
@@ -25,6 +25,7 @@ const TEAM = [
 
 const M1 = { milestone: 'Milestone 1 · Week 6', short: 'Milestone 1', log: '../qa/m1-ai-usage-log.md' };
 const M2 = { milestone: 'Milestone 2 · Week 10', short: 'Milestone 2', log: '../qa/m2-ai-usage-log.md' };
+const M3 = { milestone: 'Milestone 3 · Week 13', short: 'Milestone 3', log: '../qa/m3-ai-usage-log.md' };
 
 const DOCS = {
   se423: {
@@ -63,30 +64,51 @@ const DOCS = {
     title: 'Inspection, Static Analysis, V&V Plan, Test Design & SCM Baseline',
     roles: ['M2 document lead', 'products · reporting', 'ledger · persistence · web'],
   },
+  'm3-se423': {
+    ...M3,
+    src: 'M3-SE423-Final-System.md',
+    out: 'M3-SE423-MicroLend.pdf',
+    code: 'SE423',
+    course: 'Software Construction and Development',
+    title: 'Final System: TDD, Refactoring, Concurrency & CI',
+    roles: ['origination · delinquency · importing', 'products · reporting', 'ledger · persistence · web'],
+  },
+  'm3-se431': {
+    ...M3,
+    src: 'M3-SE431-Final-SQA.md',
+    out: 'M3-SE431-MicroLend.pdf',
+    code: 'SE431',
+    course: 'Software Quality Assurance',
+    title: 'Final SQAP, Test Execution, GQM, Risk & Audit',
+    roles: ['Test execution · RTM · document lead', 'GQM · final audit & CAPA', 'SQAP · risk register'],
+  },
 };
 
 // `npm run build` with no argument builds the current milestone only, so the
 // submitted M1 PDFs are not regenerated. Name a key to build any document.
-const CURRENT = ['m2-se423', 'm2-se431'];
+const CURRENT = ['m3-se423', 'm3-se431'];
 
 // A line `<!-- include N path -->` is replaced by that markdown file, so an artifact
 // kept under qa/ is submitted from its single source instead of a pasted copy.
 // Its title becomes section N and its headings move down one level, with their
 // numbers prefixed by N (`## 3. Scope` becomes `### N.3 Scope`).
+// A dotted number (`<!-- include 3.9 path -->`) adds the file as subsection 3.9 of the
+// section before it; its headings keep their level, so such a file uses `####` and below.
 function expandIncludes(md) {
-  return md.replace(/^<!-- include (\d+) (\S+) -->$/gm, (_, n, file) => {
+  return md.replace(/^<!-- include (\d+(?:\.\d+)?) (\S+) -->$/gm, (_, n, file) => {
     const body = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const lines = body.split('\n');
     const title = lines[0].replace(/^# (MicroLend\s*[-—]\s*)?/, '').trim();
+    const sub = n.includes('.');
     let inFence = false;
     const rest = lines.slice(1).map(line => {
       if (/^```/.test(line)) inFence = !inFence;
       if (inFence) return line;
       const m = line.match(/^(#{2,5}) (?:(\d+(?:\.\d+)*)\.? )?(.+)$/);
       if (!m) return line;
-      return `#${m[1]} ${m[2] ? `${n}.${m[2]} ` : ''}${m[3]}`;
+      return `${sub ? '' : '#'}${m[1]} ${m[2] ? `${n}.${m[2]} ` : ''}${m[3]}`;
     });
-    return `## ${n}. ${title}\n${rest.join('\n')}`;
+    return `${sub ? `### ${n}` : `## ${n}.`} ${title}\n${rest.join('\n')}`;
   });
 }
 

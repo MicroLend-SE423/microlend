@@ -56,22 +56,28 @@ public final class LoanAccount {
      */
     public static LoanAccount restore(final LoanId id, final LoanStatus status,
                                       final Money outstandingPrincipal, final LocalDate closedOn) {
-        if (id == null) {
-            throw new InvalidLoanAccountException("loan id is required");
-        }
-        if (status == null) {
-            throw new InvalidLoanAccountException("status is required for loan " + id);
-        }
-        if (outstandingPrincipal == null) {
-            throw new InvalidLoanAccountException("outstanding principal is required for loan " + id);
-        }
-        if (status == LoanStatus.ACTIVE && closedOn != null) {
-            throw new InvalidLoanAccountException("active loan " + id + " cannot have a closure date");
-        }
-        if (status != LoanStatus.ACTIVE && closedOn == null) {
-            throw new InvalidLoanAccountException(status + " loan " + id + " must have a closure date");
-        }
+        requirePresent(id, "loan id is required");
+        requirePresent(status, "status is required for loan " + id);
+        requirePresent(outstandingPrincipal, "outstanding principal is required for loan " + id);
+        requireClosureDateMatchesStatus(id, status, closedOn);
         return new LoanAccount(id, status, outstandingPrincipal, closedOn);
+    }
+
+    private static void requirePresent(final Object value, final String message) {
+        if (value == null) {
+            throw new InvalidLoanAccountException(message);
+        }
+    }
+
+    /** An active loan has no closure date; a closed or written-off one must have one. */
+    private static void requireClosureDateMatchesStatus(final LoanId id, final LoanStatus status,
+                                                        final LocalDate closedOn) {
+        final boolean active = status == LoanStatus.ACTIVE;
+        if (active == (closedOn != null)) {
+            throw new InvalidLoanAccountException(active
+                ? "active loan " + id + " cannot have a closure date"
+                : status + " loan " + id + " must have a closure date");
+        }
     }
 
     /**
@@ -133,6 +139,26 @@ public final class LoanAccount {
                 + outstandingPrincipal.toPlainString() + " principal and cannot be closed");
         }
         return new LoanAccount(id, LoanStatus.CLOSED, outstandingPrincipal, closedOn);
+    }
+
+    /**
+     * Writes off a loan that is past recovery (BR-32, contract C-2).
+     *
+     * <p>The account keeps its outstanding principal as the amount written off;
+     * moving it in the ledger is {@link WriteOffPosting}'s balanced pair. The new
+     * account refuses payments (BR-26).</p>
+     *
+     * @param writtenOffOn the business date of the write-off
+     * @return a new, {@link LoanStatus#WRITTEN_OFF} account; this one is unchanged
+     * @throws LoanClosedException if the loan is already closed or written off
+     * @throws InvalidLoanAccountException if the date is null
+     */
+    public LoanAccount writeOff(final LocalDate writtenOffOn) {
+        ensureAcceptsPayment();
+        if (writtenOffOn == null) {
+            throw new InvalidLoanAccountException("write-off date is required for loan " + id);
+        }
+        return new LoanAccount(id, LoanStatus.WRITTEN_OFF, outstandingPrincipal, writtenOffOn);
     }
 
     /**
