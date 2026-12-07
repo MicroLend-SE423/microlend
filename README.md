@@ -16,7 +16,7 @@ penalties, ages accounts into delinquency buckets and provisions the portfolio.
 | `products` | Product catalogue and schedule generation: flat, reducing-balance and bullet products; due-date calendar rule; rounding residue absorbed into the final instalment | Hassan Khalid |
 | `ledger` | Repayment posting and the append-only ledger: allocation waterfall (penalty → fees → interest → principal), partial payment, overpayment, compensating entries | Tughral Hussain |
 | `delinquency` | End-of-day engine: penalty accrual, days-past-due bucketing, classification and provisioning, auto write-off. **The concurrent module.** | Muhammad Ibrahim |
-| `reporting` | Statements, portfolio reports (PAR30, collection efficiency, provision coverage), CSV export | Hassan Khalid |
+| `reporting` | Statements, portfolio reports (PAR30, collection efficiency, provision coverage), CSV export. At M3 only the statement is on `develop`; the portfolio report and CSV export are on PR #36, not merged for M3 | Hassan Khalid |
 
 ## Technology
 

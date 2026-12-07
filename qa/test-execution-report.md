@@ -2,7 +2,7 @@
 
 **Milestone:** M3 (Week 13) - SE431 final test execution and coverage report
 **SE431 M3 lead:** Muhammad Ibrahim (rotation fixed in M1 SE423 section 2; also document lead, D-06)
-**Status:** final, from the final build of `develop` (`30dadcd`, merged 6 Dec 2026)
+**Status:** final, from the final code of `develop` (`4cbd7ef`, the merge of PR #48, 6 Dec 2026, 22:08 PKT), built and run on 7 Dec 2026
 **Related records:** `qa/test-design/black-box.md` (EP and BVA cases), `qa/test-design/white-box.md`
 (basis paths), `qa/rtm.md` (requirement status), `qa/vv-plan.md` (entry and exit criteria),
 `qa/defect-log.md` (defects and CAPA), `qa/test-execution-report-data.md` (generated tables)
@@ -17,8 +17,8 @@ coverage, the failures found, the defects logged for them and the corrective act
 Every number in sections 6 and 7 is copied from `qa/test-execution-report-data.md`, which
 `qa/tools/test_execution_report.py` generates from the build's own outputs (JUnit XML, the
 JaCoCo XML report, the PIT mutation report and the local `qrEvidence` results). The exceptions are
-the CI figures (CI run 47642799919 and earlier runs), the QR-01 timings of the local runs of 6 Dec
-and the earlier failures in section 7: they come from the CI logs, the local run output and
+the CI figures (the final run 47803731177 and earlier runs), the QR-01 timings of the local runs of
+6 and 7 Dec and the earlier failures in section 7: they come from the CI logs, the local run output and
 `qa/defect-log.md`. No figure is estimated. A designed case whose test cannot be found in the
 results is listed as such, never dropped.
 
@@ -30,11 +30,11 @@ validation demonstration by the M3 demo (`qa/vv-plan.md` section 4); neither is 
 
 | Item | Value |
 |---|---|
-| Commit | `b711316` on `docs/m3-records`, as printed in the generated tables. Its code is `develop` at `30dadcd`, the merge of PR #31 (write-off posting, I-07) on 6 Dec 2026 at 16:15 PKT: `git diff 30dadcd b711316` is empty for `src/`, `config/` and `build.gradle` |
-| Tag | `m3-baseline`, the merge commit of the final `develop` -> `main` PR, whose code is that of `30dadcd` (`git rev-list -n 1 m3-baseline`) |
-| Working tree | Code clean. The generator flags uncommitted changes to tracked files: these are M3 record documents under `qa/` and `docs/`; nothing under `src/`, `config/` or the build scripts |
-| Tests executed | 6 Dec 2026, 11:20:23 to 11:50:17 UTC (first and last JUnit XML timestamps). The `build` tests ran at 11:20 by `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest`: BUILD SUCCESSFUL. QR-01 and QR-06 ran at 11:46 to 11:50 by `.\gradlew.bat qrEvidence --rerun`, on the demonstration laptop: QR-01 missed its time limit (section 6) |
-| CI run on the same commit | 47642799919 on `30dadcd` (push, 6 Dec 11:15 UTC): `build` job passed; `qr-evidence` job passed |
+| Commit | `9c6b7b1` on `docs/m3-monday`, as printed in the generated tables. Its code is `develop` at `4cbd7ef`, the final code: the merge of PR #48 (DEF-048) on 6 Dec 2026 at 22:08 PKT, after PR #42 (Javadoc only) and PR #47 (DEF-049). `git diff 4cbd7ef 9c6b7b1` is empty for `src/`, `config/` and `build.gradle`. The `build` tests ran at `9351e6d`, the merge of `develop` (`aaf5463`) into `docs/m3-monday`, with the same code. The two commits after it are Hassan Khalid's final-audit commits: `11db663` adds a scratch test and `9c6b7b1` removes it |
+| Tag | `m3-baseline`, the merge commit of PR #46, the final `develop` -> `main` PR, merged on 7 Dec 2026; its code is that of `4cbd7ef` (`git rev-list -n 1 m3-baseline`) |
+| Working tree | Code clean. The generator flags uncommitted changes to tracked files: these are M3 record documents; nothing under `src/`, `config/` or the build scripts |
+| Tests executed | 7 Dec 2026, 10:49:38 to 11:13:19 UTC (first and last JUnit XML timestamps). The `build` tests ran at 10:49 UTC (15:49 PKT), at `9351e6d`, by `.\gradlew.bat --init-script config/pmd-init.gradle clean build coverageGate pmdMain pitest`: BUILD SUCCESSFUL (9 min). QR-06 and QR-01 ran from 11:12 to about 11:24 UTC (16:12 to 16:24 PKT), at `9c6b7b1`, by `.\gradlew.bat qrEvidence --rerun`, on the demonstration laptop while it was busy with other work: QR-01 missed its time limit (section 6) |
+| CI run on the same code | 47803731177 on `aaf5463`, the merge of PR #51 (documents only), whose code is that of `4cbd7ef` (push, 7 Dec 10:48 UTC): `build` job passed (612 tests); `qr-evidence` job passed. Run 47677278798 on `4cbd7ef` itself (push, 6 Dec) also passed both jobs |
 
 ## 3. How the tests were executed
 
@@ -52,7 +52,7 @@ From the repository root, on a clean checkout of the commit in section 2:
    also reads the QR-01 and QR-06 results that `./gradlew qrEvidence` writes to
    `build/test-results/qrEvidence/`; that task came with PR #23 (merged as `90d9a6a`). For the
    final build it was run locally as `./gradlew qrEvidence --rerun` before step 3. The
-   `qr-evidence` job of CI run 47642799919 runs the same task on `30dadcd`.
+   `qr-evidence` job of the final CI run 47803731177 runs the same task on the code of `4cbd7ef`.
 
 The CI workflow (`.github/workflows/build.yml`) runs the compile, test, Checkstyle and JaCoCo steps
 on every push and pull request and keeps the reports for 90 days; its run on the same commit is
@@ -86,35 +86,35 @@ exceptions table.
 
 | Criterion | Source | Met? |
 |---|---|---|
-| The build compiles and Checkstyle reports 0 warnings (C-01 gate) | V&V plan section 4, Implementation | Met. The local `clean build` succeeded with 0 Checkstyle warnings, and the `build` job of CI run 47642799919 passed |
-| All module pull requests merged and CI green on the commit under test | V&V plan section 7 (M2 exit, carried forward) | Partly met. CI is green on `30dadcd` (run 47642799919, both jobs). PR #36 (portfolio report FR-29, FR-30, FR-32; DEF-028 fix) was not merged |
+| The build compiles and Checkstyle reports 0 warnings (C-01 gate) | V&V plan section 4, Implementation | Met. The local `clean build` succeeded with 0 Checkstyle warnings, and the `build` job of the final CI run 47803731177 passed |
+| All module pull requests merged and CI green on the commit under test | V&V plan section 7 (M2 exit, carried forward) | Partly met. CI is green on the code of `4cbd7ef` (runs 47677278798 and 47803731177, both jobs). PR #36 (portfolio report FR-29, FR-30, FR-32; DEF-028 fix) was not merged: on 7 Dec the team decided not to merge it for M3 |
 | Test designs baselined with a test reference for every automated case | V&V plan section 4, Test rows | Met. Every automated case names a test that exists and ran (generated cross-check: no disagreement). Two references to a test PR #31 replaced were fixed on 6 Dec in `2597cb7` (section 7) |
-| RTM current for the build | V&V plan section 4, Requirements | Met. `qa/rtm.md` gives each requirement's status at `30dadcd`: 24 of 38 verified, 10 partial, 0 not met; FR-29, FR-30 and FR-32 not built on `develop` |
+| RTM current for the build | V&V plan section 4, Requirements | Met. `qa/rtm.md` (version 3.2) gives each requirement's status at `4cbd7ef`: 24 of 38 verified, 10 partial, 0 not met; FR-29, FR-30 and FR-32 not built on `develop` |
 
 **Exit criteria** (the M3 acceptance gate, SQAP 5.1.3, and the M3 exit criteria in `qa/vv-plan.md`
 sections 4 and 7):
 
 | Criterion | Source | Result | Evidence |
 |---|---|---|---|
-| Designed tests executed, results recorded against RTM IDs | V&V plan section 7 | Partly met. Every designed case has a recorded result. 230 of 249 executed: 229 passed and 1 failed (QR-01 on the demonstration laptop; met in CI, section 6). 19 are not automated, among them the 6 FR-29, FR-30 and FR-32 cases, which did not execute because PR #36 was not merged | Generated tables: designed cases, per-requirement roll-up |
+| Designed tests executed, results recorded against RTM IDs | V&V plan section 7 | Partly met. Every designed case has a recorded result. 230 of 249 executed: 229 passed and 1 failed (QR-01 in the local run of 7 Dec on the busy demonstration laptop; met in CI, section 6). 19 are not automated, among them the 6 FR-29, FR-30 and FR-32 cases, which did not execute because PR #36 was not merged | Generated tables: designed cases, per-requirement roll-up |
 | All FRs traced to passing tests | V&V plan section 4, M3 acceptance | Not met. 29 of 32 FRs (FR-01 to FR-28, FR-31) have passing tests and none failing; the RTM counts 22 of them verified and 7 partial. FR-29, FR-30 and FR-32 are not built on `develop` | Per-requirement roll-up; designed-only cases in the exceptions table |
-| At least 60% coverage of core business logic | V&V plan section 4; `coverageGate` | Met. Branch coverage 87.5% (688 / 786), line coverage 95.7%; `coverageGate` passed | Generated coverage table |
-| 100% decision coverage on the money path (integrity level 4) | V&V plan sections 3 and 4 | Partly met. 100% in the two methods SQAP 5.1.3 names, `RepaymentAllocator.allocate` (18 / 18) and `DelinquencyClassifier.classify` (10 / 10), and in `CoreRepaymentPoster` (12 / 12), `SettlementPolicy` (12 / 12) and `PenaltyAccruer` (8 / 8). Below 100%: `EndOfDayEngine` 21 / 22, `SqliteLedgerRepository` 24 / 26, `PenaltyOwingInstalmentsDueSource.unpaidPenalty` 13 / 14 | Generated white-box methods table; package rows for `ledger` and `delinquency`; class rows of `jacocoTestReport.xml` |
-| Zero open critical defects | V&V plan section 4, M3 acceptance | Not assessed: the final audit's lead, Hassan Khalid, gave no reading by submission (`qa/final-audit.md`) of whether an open Major meets the Critical meaning of V&V plan section 6. The candidate is DEF-053 (Major, open, owner Hassan Khalid), which has money impact: an overpayment's advance credit is never applied, so a prepaid instalment falls overdue, accrues penalty and can lead to a write-off. DEF-048 and DEF-049 (Major) are deferred with an owner and a fix; DEF-052 (Major) is only on unmerged PR #36 | `qa/defect-log.md` |
-| QR-01, QR-03 and QR-06 evidenced | V&V plan section 7 | Met on CI. CI run 47642799919, `qr-evidence` job: QR-01 median 11.1 s, slowest 11.4 s, no failed task (limits 20 s and 25 s); QR-06 passed 50 of 50 runs. On the demonstration laptop QR-01 missed the limit on 6 Dec while other work ran on it; the team lead judged QR-01 on the CI runs (section 6). QR-03: the 14 fault points and `appendAllIsAtomic` pass; its demonstration is part of the M3 demo, so the RTM keeps QR-03 partial | Quality-requirement checks in the generated tables; CI run 47642799919 |
-| All M2 CAPA items closed or justified | V&V plan section 7 | Not met. CAPA-010 (DEF-053 open) and CAPA-011 (DEF-028 and DEF-052, fixes only on unmerged PR #36) are open with their corrective action not done. CAPA-001, CAPA-006 and CAPA-009 are verified and CAPA-007 effective; CAPA-002 to CAPA-005 and CAPA-008 stay open for the M3 final audit: what remains in them is deferred work with an owner (DEF-004, DEF-005, DEF-015, DEF-029, DEF-030, DEF-032, DEF-048, DEF-049), and CAPA-005's defects are all fixed | `qa/defect-log.md`, CAPA section |
-| `m3-baseline` tag on `main` | V&V plan section 7 | Met as the final submission step (6 Dec) | `git rev-list -n 1 m3-baseline` |
+| At least 60% coverage of core business logic | V&V plan section 4; `coverageGate` | Met. Branch coverage 87.7% (689 / 786), line coverage 95.7%; `coverageGate` passed | Generated coverage table |
+| 100% decision coverage on the money path (integrity level 4) | V&V plan sections 3 and 4 | Partly met. 100% in the two methods SQAP 5.1.3 names, `RepaymentAllocator.allocate` (18 / 18) and `DelinquencyClassifier.classify` (10 / 10), and in `CoreRepaymentPoster` (12 / 12), `SettlementPolicy` (12 / 12), `PenaltyAccruer` (8 / 8) and `EndOfDayEngine` (22 / 22; 21 / 22 at `30dadcd`). Below 100%: `SqliteLedgerRepository` 24 / 26, `PenaltyOwingInstalmentsDueSource.unpaidPenalty` 13 / 14 | Generated white-box methods table; package rows for `ledger` and `delinquency`; class rows of `jacocoTestReport.xml` |
+| Zero open critical defects | V&V plan section 4, M3 acceptance | Not met. The final audit's lead, Hassan Khalid, read each open Major against the Critical meaning of V&V plan section 6 and signed off on 6 Dec. His verdict (`qa/final-audit.md` section 5): "Nonconformity at `30dadcd` (DEF-053 has money impact; fixed in `fix/def-053-advance-credit`)". The document lead's note of 7 Dec (section 7) adds that the fix was not merged (changes requested on PR #50; PR #49 targets `main`), so at the final code `4cbd7ef` DEF-053 (Major, owner Hassan Khalid) is still open with money impact. An overpayment's advance credit is never applied, so a prepaid instalment falls overdue, accrues penalty and can lead to a write-off. DEF-048 and DEF-049 (Major) are verified since the verdict (PRs #48 and #47). DEF-028 (Major) is open with its fix only on unmerged PR #36; DEF-052 (Major) is only on PR #36 | `qa/final-audit.md` sections 5 and 7; `qa/defect-log.md` |
+| QR-01, QR-03 and QR-06 evidenced | V&V plan section 7 | Met on CI. Final CI run 47803731177, `qr-evidence` job: QR-01 median 11.1 s, slowest 11.2 s, no failed task (limits 20 s and 25 s); QR-06 passed 50 of 50 runs. On the demonstration laptop, busy with other work, QR-01 missed the limit on 6 Dec (medians 55.7 s and 38.8 s) and on 7 Dec (median 134.3 s); QR-06 passed 50 of 50 there. The team judges QR-01 on the CI runs (section 6). QR-03: the 14 fault points and `appendAllIsAtomic` pass; its demonstration is part of the M3 demo, so the RTM keeps QR-03 partial | Quality-requirement checks in the generated tables; CI run 47803731177 |
+| All M2 CAPA items closed or justified | V&V plan section 7 | Not met. CAPA-010 (DEF-053 open) and CAPA-011 (DEF-028 and DEF-052, fixes only on unmerged PR #36) are open with their corrective action not done. The final audit (6 Dec) closed CAPA-001, CAPA-005, CAPA-006, CAPA-007, CAPA-009, CAPA-012 and CAPA-013 and retained the other six with a reason (`qa/final-audit.md` section 4); the defect log records these decisions. Since then CAPA-004's corrective action is verified (DEF-048 and DEF-049, PRs #48 and #47). CAPA-002, CAPA-003 and CAPA-008 stay open for deferred work with an owner (DEF-004, DEF-005, DEF-015, DEF-029, DEF-030, DEF-032) | `qa/defect-log.md`, CAPA section |
+| `m3-baseline` tag on `main` | V&V plan section 7 | Met as the final submission step (7 Dec): the merge commit of PR #46, the final `develop` -> `main` PR | `git rev-list -n 1 m3-baseline` |
 
 ## 6. Results
 
 | Measure | Result |
 |---|---|
-| JUnit tests: executed / passed / failed / errors / skipped | 660 / 659 / 1 / 0 / 0, in 79 test classes: 609 from `./gradlew build`, all passed, and 51 from `./gradlew qrEvidence` (QR-06's 50 runs passed; the QR-01 test failed, see below) |
+| JUnit tests: executed / passed / failed / errors / skipped | 663 / 662 / 1 / 0 / 0, in 79 test classes: 612 from `./gradlew build`, all passed (609 at `30dadcd`, and the three tests of PRs #47 and #48, section 7), and 51 from `./gradlew qrEvidence` (QR-06's 50 runs passed; the QR-01 test failed, see below) |
 | Black-box cases: designed / automated / executed / passed / failed | 186 / 175 / 175 / 175 / 0. 11 not automated, 6 of them the FR-29, FR-30 and FR-32 cases (PR #36 not merged) |
 | White-box basis paths: designed / automated / executed / passed / failed | 58 / 50 / 50 / 50 / 0, in eight methods. 8 not automated (2 infeasible, 6 with no test) |
-| Quality-requirement checks: designed / automated / passed | 5 / 5 / 4, and 1 failed: QR-01 on the demonstration laptop (below). QR-02 and QR-05 are partly automated. In CI run 47642799919 QR-01 was met (median 11.1 s, slowest 11.4 s) and QR-06 passed 50 of 50 runs |
-| Coverage: lines / branches / methods | 95.7% (2134 / 2230) / 87.5% (688 / 786) / 98.2% (488 / 497) |
-| Mutation score / test strength | 91.8% / 95.3%: 868 mutants, 792 killed and 5 timed out, 39 survived, 32 not covered |
+| Quality-requirement checks: designed / automated / passed | 5 / 5 / 4, and 1 failed: QR-01 in the local run on the demonstration laptop (below). QR-02 and QR-05 are partly automated. In the final CI run 47803731177 QR-01 was met (median 11.1 s, slowest 11.2 s) and QR-06 passed 50 of 50 runs |
+| Coverage: lines / branches / methods | 95.7% (2137 / 2234) / 87.7% (689 / 786) / 98.2% (497 / 506) |
+| Mutation score / test strength | 92.0% / 95.4%: 876 mutants, 800 killed and 6 timed out, 39 survived, 31 not covered (at `30dadcd`: 868 mutants, 91.8%). The code of PRs #47 and #48 adds no surviving mutant |
 
 The generated tables (`qa/test-execution-report-data.md`) are printed in the PDF directly after
 this report: whole-suite results, designed cases against the build, a cross-check of the design
@@ -123,15 +123,18 @@ per-requirement roll-up, coverage by package and for the eight white-box methods
 results. The full per-case tables stay in that file and are left out of the PDF.
 
 **QR-01 on the demonstration laptop.** QR-01 is defined on the demo machine with 4 threads. On
-6 Dec two local runs of the final code on the demonstration laptop (8 processors), with other work
-running on it, missed the limit: medians 55.7 s and 38.8 s, slowest runs 74.4 s and 47.6 s, no
-failed task. QR-06 passed 50 of 50 in both. The generated tables hold the second run. The same day,
-on the same laptop, the code of `21b7901` (before PR #31) took a median of 39.2 s, and the PR #23
-code (`90d9a6a`), which measured 19.3 s locally on 3 Dec, took 45.5 s. The laptop's load that day,
-not the code, explains the difference. The team lead, Muhammad Ibrahim, decided that QR-01 stays
-*met*, judged on the CI runs (final run 47642799919: median 11.1 s, slowest 11.4 s). The local
-result is recorded here, not hidden. QR-01 is to be re-run on the laptop, with nothing else
-running, before the demonstration.
+6 Dec two local runs of the code of `30dadcd` on the demonstration laptop (8 processors), with other
+work running on it, missed the limit: medians 55.7 s and 38.8 s, slowest runs 74.4 s and 47.6 s, no
+failed task. QR-06 passed 50 of 50 in both. The same day, on the same laptop, the code of `21b7901`
+(before PR #31) took a median of 39.2 s, and the PR #23 code (`90d9a6a`), which measured 19.3 s
+locally on 3 Dec, took 45.5 s. The laptop's load that day, not the code, explains the difference.
+On 7 Dec, 16:12 to 16:24 PKT, the run of the final code (`9c6b7b1`, the code of `4cbd7ef`) on the
+same laptop, again busy with the owner's other work, failed: runs of 102.3, 149.8, 142.5, 134.3
+and 124.3 s, median 134.3 s, slowest 149.8 s, no failed task. QR-06 passed 50 of 50. The generated
+tables hold this run. The team lead, Muhammad Ibrahim, decided that QR-01 stays *met*, judged on
+the CI runs (final run 47803731177: median 11.1 s, slowest 11.2 s). The local results are recorded
+here, not hidden. QR-01 is to be re-run on the laptop, with nothing else running, before the
+demonstration.
 
 **Designed cases not automated.** Each case the exceptions table lists as *not automated* or
 *partly automated* is explained here, with the requirement it leaves unverified:
@@ -178,9 +181,9 @@ defect in the same way.
 | Case | Test | First result | Defect | Root cause | Corrective action (commit) | CAPA | Re-test result |
 |---|---|---|---|---|---|---|---|
 | QR-01 | `EndOfDayPerformanceTest` (local, 3 Dec) | fail: median 45.4 s; 9 tasks refused with `SQLITE_BUSY` over 5 runs | DEF-033 | Rollback-journal commits; a task could wait past the 5 s busy timeout | Write-ahead logging (`cddd42f`, PR #23 merged `90d9a6a`) | CAPA-013 | No refused task in any CI run; the time limit failed until DEF-051 was fixed |
-| QR-01 | `EndOfDayPerformanceTest` (`qr-evidence` job on `develop`) | fail: runs 47279251899 (median 22.2 s, slowest 33.7 s), 47340531617, 47344890783 and 47531821467 (median 28.9 s) | DEF-051 | No index on `ledger_entry.loan_id`: each read of one loan's ledger scanned the whole table | Index in schema version 6 (PR #39, red `1bd51af`, green `8e9a6ee`, merged `e97970e`) | CAPA-013 | Pass in every `develop` run since; final run 47642799919: median 11.1 s, slowest 11.4 s |
-| QR-03 | `PostingFaultInjectionTest`, `SqliteLoanBookTest` (local, Windows) | error in about 1 run in 3: JUnit `@TempDir` cleanup fails with `DirectoryNotEmptyException`; every assertion passed | DEF-039 | In the test harness, not the product; CI on Linux is unaffected | Open (owner Tughral Hussain; after the freeze) | - | The final local build passed: 609 tests, 0 errors |
-| QR-01 | `EndOfDayPerformanceTest#tenThousandLoans` (local, demonstration laptop, 6 Dec) | fail: medians 55.7 s and 38.8 s, slowest 74.4 s and 47.6 s; no failed task | Not logged: the team lead found the laptop's load, not the code, to be the cause | Older code was as slow on the laptop that day (`21b7901` 39.2 s; `90d9a6a` 45.5 s against 19.3 s on 3 Dec) | None in the code. QR-01 is judged on CI (team lead's decision, section 6) | - | Met in CI run 47642799919 (median 11.1 s, slowest 11.4 s); to be re-run on the idle laptop before the demonstration |
+| QR-01 | `EndOfDayPerformanceTest` (`qr-evidence` job on `develop`) | fail: runs 47279251899 (median 22.2 s, slowest 33.7 s), 47340531617, 47344890783 and 47531821467 (median 28.9 s) | DEF-051 | No index on `ledger_entry.loan_id`: each read of one loan's ledger scanned the whole table | Index in schema version 6 (PR #39, red `1bd51af`, green `8e9a6ee`, merged `e97970e`) | CAPA-013 | Pass in every `develop` run since; final run 47803731177: median 11.1 s, slowest 11.2 s |
+| QR-03 | `PostingFaultInjectionTest`, `SqliteLoanBookTest` (local, Windows) | error in about 1 run in 3: JUnit `@TempDir` cleanup fails with `DirectoryNotEmptyException`; every assertion passed | DEF-039 | In the test harness, not the product; CI on Linux is unaffected | Open (owner Tughral Hussain; after the freeze) | - | The final local build passed: 612 tests, 0 errors |
+| QR-01 | `EndOfDayPerformanceTest#tenThousandLoans` (local, demonstration laptop, 6 and 7 Dec) | fail: medians 55.7 s and 38.8 s (6 Dec, code of `30dadcd`) and 134.3 s (7 Dec, code of `4cbd7ef`); slowest 74.4 s, 47.6 s and 149.8 s; no failed task | Not logged: the team lead found the laptop's load, not the code, to be the cause | Older code was as slow on the laptop on 6 Dec (`21b7901` 39.2 s; `90d9a6a` 45.5 s against 19.3 s on 3 Dec); on 7 Dec the laptop was busy with the owner's other work | None in the code. QR-01 is judged on CI (team lead's decision, section 6) | - | Met in the final CI run 47803731177 (median 11.1 s, slowest 11.2 s); to be re-run on the idle laptop before the demonstration |
 | TC-DEL-05.3; `EndOfDayEngine.collect` BP-7 | `EndOfDayEngineTest#writeOffDueIsReported` | *test not found* in the first generation of the tables on 6 Dec | Not logged (Documentation) | PR #31 replaced the test with `writesOffALoanMoreThan180DaysPastDue` and `notWrittenOffAtExactly180Days`; the design documents still named the old one | Fixed on 6 Dec in `2597cb7`: `black-box.md` and `white-box.md` name the new tests | - | Found and passing in the regenerated tables |
 
 **Open defects that limit results.** Defects still open at execution time whose effect a passing
@@ -189,17 +192,28 @@ test does not show (for example a rule the tests check only with stub data):
 - **DEF-053** (Major, open; Hassan Khalid): an overpayment's advance credit is never read back
   into paid-to-date. No test reads paid-to-date after an overpayment, so TC-LED-01, TC-LED-03,
   TC-DEL-01, TC-DEL-02 and TC-DEL-05 pass. FR-13, FR-15, FR-21, FR-22 and FR-25 stay partial.
+  Its two fix attempts were not merged: changes were requested on PR #50 on 7 Dec, and PR #49
+  targets `main`.
 - **DEF-028** (Major, open; fix only on unmerged PR #36): the statement's running balance is nil
   on real, balanced postings. TC-REP-01 passes on one-sided entries the ledger never writes.
   FR-28 stays partial; no page shows the statement on `develop`.
 - **DEF-038** (Minor, open): a process that stops between the bank-reference claim and the
   posting leaves the claim. TC-LED-06.6 covers a failed posting, not a stopped process (FR-18).
-- **DEF-048, DEF-049** (Major, deferred; Muhammad Ibrahim): two concurrent applications from one
-  customer can both open a loan, and a loan closed during an end-of-day run can still get a
-  snapshot and a penalty. TC-ORG-02 and TC-DEL-06 do not run these interleavings (FR-02, FR-21,
-  FR-26).
 - **DEF-050** (Minor, deferred): a repeated `POST /loans` opens a second loan; no test repeats it.
-- **DEF-052, DEF-054** (open): on unmerged PR #36 only; not in the build under test.
+- **DEF-052, DEF-054** (open): on unmerged PR #36 only, with their fixes (red `05e2c38`, green
+  `fc1069e`); not in the build under test.
+
+**Defects verified since the 6 Dec run.** DEF-048 and DEF-049 (Major; Muhammad Ibrahim) were
+deferred at the 6 Dec run. Both are fixed by red-green pairs reviewed and merged by Tughral
+Hussain on 6 Dec at 22:08 PKT, and verified. Their three tests are among the 612 and pass:
+
+- **DEF-049**, PR #47 (red `c8b0e5d`, green `526fbb1`, merged `a50a9f8`, CI run 47677272388): a
+  loan closed during an end-of-day run no longer gets a snapshot or a penalty.
+  `SqliteDailyResultStoreTest.closedLoanIsNotRecorded` and `.loanClosedAfterListingIsLeftAlone`
+  (FR-21, FR-26, QR-06).
+- **DEF-048**, PR #48 (red `03bea35`, green `70b47c1`, merged `4cbd7ef`, CI run 47677278798): two
+  concurrent applications from a customer who holds one active loan open one more loan, not two.
+  `SqliteLoanBookTest.concurrentApplicationsKeepTheActiveLoanLimit` (FR-02, BR-03).
 
 ## 8. Traceability
 
@@ -210,6 +224,6 @@ the "Covers" column. The generated tables carry this forward to the executed res
 runs, result) and roll it up per requirement, so each requirement shows how many of its cases were
 designed, executed, passed, failed or left unautomated. In the other direction, the generated
 tables state how many executed JUnit tests are cited by a designed case. The RTM status column is
-updated from these results in `qa/rtm.md` version 3: at `30dadcd`, 24 of 38 requirements are
+updated from these results in `qa/rtm.md` version 3.2: at `4cbd7ef`, 24 of 38 requirements are
 verified, 10 partial and 0 not met; 34 of 38 have executed, passing tests; FR-29, FR-30 and FR-32
 are not built on `develop`.
